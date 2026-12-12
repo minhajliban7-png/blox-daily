@@ -7,14 +7,19 @@ const corsHeaders = {
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
-const META_CACHE_KEY = "sync-meta-v4";
+const META_CACHE_KEY = "sync-meta-v5";
 const ALLOWED_CATEGORIES = new Set(["Official", "Games", "Community", "Industry"]);
 
 const BLOCKED_WORDS = [
-  "fuck", "fucking", "fucker", "shit", "bitch", "asshole", "bastard",
-  "dick", "cock", "pussy", "cunt", "whore", "slut", "fag", "faggot",
-  "nigger", "nigga", "retard", "kys", "kill yourself", "suicide",
-  "porn", "hentai", "nsfw", "nude", "nudes", "sex", "rape"
+  // Full profanities & slurs
+  "fuck", "fucking", "fucker", "fucked", "shit", "shitting", "bitch", "bitches",
+  "asshole", "bastard", "dick", "cock", "pussy", "cunt", "whore", "slut",
+  "fag", "faggot", "nigger", "nigga", "retard", "kys", "suicide",
+  "porn", "hentai", "nsfw", "nude", "nudes", "sex", "rape",
+  // Shorthand terms, bypasses & abbreviations
+  "nga", "ngas", "fk", "fck", "fkn", "fku", "fking", "fkin", "ffs", "stfu",
+  "shi", "shyt", "sh1t", "btch", "bch", "b1tch", "ashole", "azz", "dck", "cnt",
+  "kms"
 ];
 
 const BLOCKED_PHRASES = [
@@ -22,7 +27,9 @@ const BLOCKED_PHRASES = [
   "robux generator",
   "discord.gg/",
   "t.me/",
-  "bit.ly/"
+  "bit.ly/",
+  "kill yourself",
+  "kill urself"
 ];
 
 const ROBLOX_ENTITY_REGEX = /\b(roblox|robux|devforum|rdc|david baszucki)\b/i;
@@ -44,8 +51,10 @@ function normalizeForFilter(text) {
     .replace(/3/g, "e")
     .replace(/4/g, "a")
     .replace(/5/g, "s")
+    .replace(/7/g, "t")
     .replace(/@/g, "a")
-    .replace(/\$/g, "s");
+    .replace(/\$/g, "s")
+    .replace(/!/g, "i");
 }
 
 function containsBadContent(...fields) {
@@ -53,17 +62,26 @@ function containsBadContent(...fields) {
   const lower = combined.toLowerCase();
   const normalized = normalizeForFilter(combined);
 
+  // 1. Block malicious scam/phishing phrases
   for (const phrase of BLOCKED_PHRASES) {
-    if (lower.includes(phrase)) return true;
+    if (lower.includes(phrase) || normalized.includes(phrase)) return true;
   }
 
+  // 2. Strict boundary check for words and shorthands (e.g., 'nga', 'fk', 'shi')
   for (const word of BLOCKED_WORDS) {
     const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(`\\b${escaped}\\b`, "i");
     if (regex.test(lower) || regex.test(normalized)) return true;
   }
 
-  if (/(.)\1{9,}/.test(combined)) return true;
+  // 3. Spaced / punctuated bypasses (e.g., 'n.g.a', 'n g a', 'f.k', 's.h.i')
+  if (/\bn[\s._*~-]*g[\s._*~-]*a\b/i.test(lower)) return true;
+  if (/\bf[\s._*~-]*k\b/i.test(lower)) return true;
+  if (/\bs[\s._*~-]*h[\s._*~-]*i\b/i.test(lower)) return true;
+
+  // 4. Repeated character spam (e.g. aaaaaaaaaaaa)
+  if (/(.)\1{8,}/.test(combined)) return true;
+
   return false;
 }
 
@@ -410,7 +428,7 @@ async function fetchRedditFeed(subreddit, sourceLabel, defaultCategory) {
   return items;
 }
 
-// 4. Google News RSS (Press, Viral/TikTok trends, Games & Industry)
+// 4. Google News RSS (Press, Viral trends, Games & Industry)
 async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
   const res = await fetch(rssUrl, {
@@ -490,7 +508,6 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     return JSON.parse(metaRow.payload_json);
   }
 
-  // First time v4 runs, clear old YouTube entries so Shorts/old videos are removed
   if (!metaRow) {
     await db.prepare("DELETE FROM news_articles WHERE id LIKE 'yt-%'").run();
   }
@@ -584,7 +601,6 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     await db.batch(stmts);
   }
 
-  // Automatically delete anything older than 6 months (180 days)
   const cutoffIso = new Date(Date.now() - SIX_MONTHS_MS).toISOString();
   await db.batch([
     db.prepare("DELETE FROM news_articles WHERE published_at < ?").bind(cutoffIso),
@@ -796,7 +812,7 @@ export default {
 
         if (containsBadContent(data.author, data.text)) {
           return reply({
-            error: "Blocked by safety filter. Please keep BLOX DAILY respectful and free of spam."
+            error: "Blocked by safety filter. Please keep BLOX DAILY respectful and free of spam/slang profanity."
           }, 400);
         }
 
@@ -826,7 +842,7 @@ export default {
 
         if (containsBadContent(data.title, data.author, data.summary, data.body)) {
           return reply({
-            error: "Blocked by safety filter. Please remove inappropriate words or spam links."
+            error: "Blocked by safety filter. Please remove profanity, slang bypasses, or spam links."
           }, 400);
         }
 
