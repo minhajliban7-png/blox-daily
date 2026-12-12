@@ -5,8 +5,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
-const CACHE_TTL_MS = 15 * 60 * 1000;
-const CACHE_KEY = "roblox-platform-v5";
+const SYNC_INTERVAL_MS = 15 * 60 * 1000;
+const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
 const ALLOWED_CATEGORIES = new Set(["Official", "Games", "Community", "Industry"]);
 
 const BLOCKED_WORDS = [
@@ -167,18 +167,25 @@ function classifyHeadline(title, defaultCategory) {
   if (/(earnings|stock|rblx|acquisition|acquires|partnership|partner|revenue|investor|ceo|ipo|valuation|studio raises|business|brand integration)/.test(lower)) {
     return "Industry";
   }
-  if (/(creator|community|youtuber|streamer|devforum|ugc|developer awards|innovation awards|contest)/.test(lower)) {
+  if (/(creator|community|youtuber|streamer|devforum|ugc|developer awards|innovation awards|contest|kreekcraft)/.test(lower)) {
     return "Community";
   }
-  if (/(update|patch|codes|event|season|winter|halloween|easter|release|experience|simulator|dress to impress|blox fruits|adopt me)/.test(lower)) {
+  if (/(update|patch|codes|event|season|winter|halloween|easter|release|experience|simulator|dress to impress|blox fruits|adopt me|piggy|bedwars)/.test(lower)) {
     return "Games";
   }
   return defaultCategory;
 }
 
+function isWithinSixMonths(isoDate) {
+  const ts = new Date(isoDate).getTime();
+  if (Number.isNaN(ts)) return true;
+  return ts >= Date.now() - SIX_MONTHS_MS;
+}
+
+// 1. Roblox DevForum JSON
 async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   const res = await fetch(url, {
-    headers: { "User-Agent": "BloxDailyBot/3.0", "Accept": "application/json" },
+    headers: { "User-Agent": "BloxDailyBot/4.0", "Accept": "application/json" },
     signal: AbortSignal.timeout(7000)
   });
   if (!res.ok) throw new Error(`DevForum HTTP ${res.status}`);
@@ -186,7 +193,7 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
 
   const topics = (data.topic_list?.topics || [])
     .filter((t) => !t.pinned_globally && t.title && !t.title.startsWith("About the "))
-    .slice(0, 10);
+    .slice(0, 12);
 
   const items = topics.map((topic) => ({
     id: "roblox-" + topic.id,
@@ -201,15 +208,13 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
     source: sourceLabel,
     sourceUrl: `https://devforum.roblox.com/t/${topic.slug}/${topic.id}`,
     publishedAt: topic.created_at || topic.bumped_at || new Date().toISOString(),
-    views: topic.views || 0,
-    commentCount: Math.max(0, (topic.posts_count || 1) - 1),
-    isCommunity: false
+    views: topic.views || 0
   }));
 
   await Promise.allSettled(
     items.slice(0, 6).map(async (item) => {
       const r = await fetch(`https://devforum.roblox.com/t/${item.topicId}.json`, {
-        headers: { "User-Agent": "BloxDailyBot/3.0", "Accept": "application/json" },
+        headers: { "User-Agent": "BloxDailyBot/4.0", "Accept": "application/json" },
         signal: AbortSignal.timeout(4500)
       });
       if (!r.ok) return;
@@ -220,18 +225,142 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
       }
       const cooked = fullTopic.post_stream?.posts?.[0]?.cooked;
       if (cooked) {
-        item.summary = pickBestSummary(htmlToParagraphs(cooked), item.summary);
+        const paras = htmlToParagraphs(cooked);
+        item.summary = pickBestSummary(paras, item.summary);
+        if (paras.length) item.content = paras;
       }
     })
   );
 
+  return items.filter((i) => isWithinSixMonths(i.publishedAt));
+}
+
+// 2. Official Roblox Blog RSS
+async function fetchRobloxBlog() {
+  const res = await fetch("https://blog.roblox.com/feed/", {
+    headers: { "User-Agent": "BloxDailyBot/4.0" },
+    signal: AbortSignal.timeout(7000)
+  });
+  if (!res.ok) throw new Error(`Blog HTTP ${res.status}`);
+  const xml = await res.text();
+  const blocks = xml.match(/<item>([\s\S]*?)<\/item>/gi) || [];
+  const items = [];
+
+  for (const block of blocks.slice(0, 8)) {
+    const getTag = (tag) => {
+      const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
+      return m ? m[1] : "";
+    };
+    const title = stripTags(getTag("title"));
+    const link = stripTags(getTag("link"));
+    const pubDate = stripTags(getTag("pubDate"));
+    const rawDesc = getTag("content:encoded") || getTag("description");
+    const paras = htmlToParagraphs(decodeEntities(rawDesc));
+    const imgMatch = decodeEntities(rawDesc).match(/<img[^>]+src=["']([^"']+)["']/i);
+    const imageUrl = imgMatch && /^https:\/\//i.test(imgMatch[1]) ? imgMatch[1] : null;
+
+    if (!title || !/^https?:\/\//i.test(link)) continue;
+    const publishedAt = pubDate ? new Date(pubDate).toISOString() : new Date().toISOString();
+    if (!isWithinSixMonths(publishedAt)) continue;
+
+    items.push({
+      id: `blog-${hashString(link)}`,
+      title,
+      imageUrl,
+      category: classifyHeadline(title, "Official"),
+      sourceType: "official",
+      author: "Roblox Blog",
+      summary: pickBestSummary(paras, "Official post from the Roblox Blog."),
+      content: paras.length ? paras : ["Read the full post on the Official Roblox Blog."],
+      source: "Official Roblox Blog",
+      sourceUrl: link,
+      publishedAt,
+      views: 600
+    });
+  }
   return items;
 }
 
+// 3. YouTube Creator & Official Channel Atom Feeds (Free, no API key)
+async function resolveYouTubeChannelId(handleOrId) {
+  if (/^UC[\w-]{20,}$/.test(handleOrId)) return handleOrId;
+  const res = await fetch(`https://www.youtube.com/${handleOrId}`, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; BloxDailyBot/4.0)" },
+    signal: AbortSignal.timeout(5000)
+  });
+  if (!res.ok) return null;
+  const html = await res.text();
+  const match = html.match(/"externalId"\s*:\s*"(UC[\w-]{20,})"/) ||
+                html.match(/channel_id=(UC[\w-]{20,})/);
+  return match ? match[1] : null;
+}
+
+async function fetchYouTubeFeed(handleOrId, label, category) {
+  const channelId = await resolveYouTubeChannelId(handleOrId);
+  if (!channelId) throw new Error(`Could not resolve ${label}`);
+
+  const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
+    headers: { "User-Agent": "BloxDailyBot/4.0" },
+    signal: AbortSignal.timeout(6000)
+  });
+  if (!res.ok) throw new Error(`YouTube HTTP ${res.status}`);
+  const xml = await res.text();
+
+  const entries = xml.match(/<entry>([\s\S]*?)<\/entry>/gi) || [];
+  const items = [];
+
+  for (const entry of entries.slice(0, 6)) {
+    const getTag = (tag) => {
+      const m = entry.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
+      return m ? m[1] : "";
+    };
+    const videoId = stripTags(getTag("yt:videoId"));
+    const title = stripTags(getTag("title"));
+    const linkMatch = entry.match(/<link[^>]+href=["']([^"']+)["']/i);
+    const link = linkMatch ? linkMatch[1] : (videoId ? `https://www.youtube.com/watch?v=${videoId}` : "");
+    const publishedAt = stripTags(getTag("published")) || new Date().toISOString();
+    const author = stripTags(getTag("name")) || label;
+    const thumbMatch = entry.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i);
+    const imageUrl = thumbMatch ? thumbMatch[1] : (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null);
+    const rawDesc = decodeEntities(getTag("media:description"));
+    const descLines = rawDesc
+      .split(/\n+/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !/^https?:\/\/\S+$/i.test(l))
+      .slice(0, 8);
+
+    if (!title || !link || !isWithinSixMonths(publishedAt)) continue;
+
+    const summary = descLines[0]
+      ? descLines[0].slice(0, 210)
+      : `New Roblox video update from ${author} on YouTube.`;
+
+    items.push({
+      id: `yt-${videoId || hashString(link)}`,
+      title,
+      imageUrl,
+      category: classifyHeadline(title, category),
+      sourceType: "youtube",
+      author,
+      summary,
+      content: descLines.length
+        ? [...descLines, `Watch the full video by ${author} on YouTube using the link below.`]
+        : [`New Roblox upload from ${author}. Click below to watch on YouTube.`],
+      source: `${author} (YouTube)`,
+      sourceUrl: link,
+      publishedAt,
+      views: 500
+    });
+  }
+
+  return items;
+}
+
+// 4. Google News RSS
 async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
   const res = await fetch(rssUrl, {
-    headers: { "User-Agent": "BloxDailyBot/3.0" },
+    headers: { "User-Agent": "BloxDailyBot/4.0" },
     signal: AbortSignal.timeout(7000)
   });
   if (!res.ok) throw new Error(`RSS HTTP ${res.status}`);
@@ -240,7 +369,7 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
   const items = [];
   const blocks = xml.match(/<item>([\s\S]*?)<\/item>/gi) || [];
 
-  for (const block of blocks.slice(0, 8)) {
+  for (const block of blocks.slice(0, 10)) {
     const getTag = (tag) => {
       const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
       return m ? m[1] : "";
@@ -257,6 +386,9 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
       title = title.slice(0, -(` - ${publisher}`).length).trim();
     }
     if (!title || !/^https?:\/\//i.test(link)) continue;
+
+    const publishedAt = pubDate ? new Date(pubDate).toISOString() : new Date().toISOString();
+    if (!isWithinSixMonths(publishedAt)) continue;
 
     const category = classifyHeadline(title, defaultCategory);
     const decodedDesc = decodeEntities(rawDesc);
@@ -286,71 +418,111 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
       ],
       source: publisher,
       sourceUrl: link,
-      publishedAt: pubDate ? new Date(pubDate).toISOString() : new Date().toISOString(),
-      views: 400,
-      commentCount: 0,
-      isCommunity: false
+      publishedAt,
+      views: 400
     });
   }
 
   return items;
 }
 
-async function getAllExternalNews(db, forceRefresh = false) {
-  const cached = await db
+async function syncAllSourcesIntoD1(db, forceRefresh = false) {
+  const metaRow = await db
     .prepare("SELECT payload_json, fetched_at FROM news_cache WHERE cache_key = ?")
-    .bind(CACHE_KEY)
+    .bind("sync-meta-v1")
     .first();
 
-  if (!forceRefresh && cached && Date.now() - cached.fetched_at < CACHE_TTL_MS) {
-    return JSON.parse(cached.payload_json);
+  if (!forceRefresh && metaRow && Date.now() - metaRow.fetched_at < SYNC_INTERVAL_MS) {
+    return JSON.parse(metaRow.payload_json);
   }
 
   const results = await Promise.allSettled([
     fetchDevForumFeed("https://devforum.roblox.com/c/updates/announcements/36.json", "Roblox Announcements", "Official"),
     fetchDevForumFeed("https://devforum.roblox.com/c/updates.json", "Roblox Platform Updates", "Official"),
+    fetchRobloxBlog(),
+    fetchYouTubeFeed("@KreekCraft", "KreekCraft", "Community"),
+    fetchYouTubeFeed("UC-uh7LcfFiv9Fq5oVXGQ8nA", "KreekCraft 2", "Community"),
+    fetchYouTubeFeed("@Roblox", "Roblox YouTube", "Official"),
     fetchGoogleNewsRss("Roblox game update OR event OR release when:14d", "Games", "Gaming Press"),
-    fetchGoogleNewsRss("Roblox studio OR creators OR partnership OR business when:21d", "Industry", "Industry Press")
+    fetchGoogleNewsRss("Roblox KreekCraft OR creator OR community OR Bloxy when:21d", "Community", "Creator Press"),
+    fetchGoogleNewsRss("Roblox studio OR partnership OR business OR stock when:21d", "Industry", "Industry Press")
   ]);
 
-  const sourceNames = [
+  const names = [
     "Official Announcements",
     "Platform Updates",
+    "Official Roblox Blog",
+    "KreekCraft (YouTube)",
+    "KreekCraft 2 (YouTube)",
+    "Roblox Official (YouTube)",
     "Roblox Games Press",
-    "Creator & Industry Press"
+    "Creator & Community Press",
+    "Industry & Business Press"
   ];
 
-  const seenIds = new Set();
-  const seenTitles = new Set();
-  const merged = [];
   const sourcesStatus = [];
+  const toSave = [];
+  const seenTitles = new Set();
 
   results.forEach((r, idx) => {
     if (r.status === "fulfilled") {
-      sourcesStatus.push({ name: sourceNames[idx], ok: true, count: r.value.length });
+      sourcesStatus.push({ name: names[idx], ok: true, count: r.value.length });
       for (const item of r.value) {
         const norm = item.title.toLowerCase().replace(/[^a-z0-9]/g, "");
-        if (!seenIds.has(item.id) && !seenTitles.has(norm)) {
-          seenIds.add(item.id);
+        if (!seenTitles.has(norm)) {
           seenTitles.add(norm);
-          merged.push(item);
+          toSave.push(item);
         }
       }
     } else {
-      sourcesStatus.push({ name: sourceNames[idx], ok: false, count: 0 });
+      sourcesStatus.push({ name: names[idx], ok: false, count: 0 });
     }
   });
 
-  if (merged.length === 0 && cached) {
-    return JSON.parse(cached.payload_json);
+  // Upsert every fetched article into D1 so news accumulates daily
+  if (toSave.length > 0) {
+    const stmts = toSave.map((item) =>
+      db.prepare(`
+        INSERT INTO news_articles (
+          id, title, image_url, category, source_type, author,
+          summary, content_json, source, source_url, published_at, views
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          title = excluded.title,
+          image_url = COALESCE(excluded.image_url, news_articles.image_url),
+          summary = excluded.summary,
+          content_json = excluded.content_json,
+          views = MAX(news_articles.views, excluded.views)
+      `).bind(
+        item.id,
+        item.title,
+        item.imageUrl || null,
+        item.category,
+        item.sourceType,
+        item.author,
+        item.summary,
+        JSON.stringify(item.content || []),
+        item.source,
+        item.sourceUrl || "",
+        item.publishedAt,
+        item.views || 0
+      )
+    );
+    await db.batch(stmts);
   }
 
-  merged.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+  // Automatically delete any news, community stories, or comments older than 6 months (180 days)
+  const cutoffIso = new Date(Date.now() - SIX_MONTHS_MS).toISOString();
+  await db.batch([
+    db.prepare("DELETE FROM news_articles WHERE published_at < ?").bind(cutoffIso),
+    db.prepare("DELETE FROM stories WHERE publishedAt < ?").bind(cutoffIso),
+    db.prepare("DELETE FROM comments WHERE createdAt < ?").bind(cutoffIso)
+  ]);
 
-  const payload = {
+  const meta = {
     fetchedAt: Date.now(),
-    sourcesStatus,
-    articles: merged.slice(0, 36)
+    sourcesStatus
   };
 
   await db
@@ -361,10 +533,10 @@ async function getAllExternalNews(db, forceRefresh = false) {
         payload_json = excluded.payload_json,
         fetched_at = excluded.fetched_at
     `)
-    .bind(CACHE_KEY, JSON.stringify(payload), payload.fetchedAt)
+    .bind("sync-meta-v1", JSON.stringify(meta), meta.fetchedAt)
     .run();
 
-  return payload;
+  return meta;
 }
 
 export default {
@@ -405,6 +577,26 @@ export default {
             payload_json TEXT NOT NULL,
             fetched_at INTEGER NOT NULL
           )
+        `),
+        env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS news_articles (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            image_url TEXT,
+            category TEXT NOT NULL,
+            source_type TEXT NOT NULL,
+            author TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            content_json TEXT NOT NULL,
+            source TEXT NOT NULL,
+            source_url TEXT NOT NULL,
+            published_at TEXT NOT NULL,
+            views INTEGER NOT NULL DEFAULT 0
+          )
+        `),
+        env.DB.prepare(`
+          CREATE INDEX IF NOT EXISTS idx_news_published
+          ON news_articles(published_at DESC)
         `)
       ]);
 
@@ -414,9 +606,10 @@ export default {
 
       if (path === "/api/news" && request.method === "GET") {
         const forceRefresh = url.searchParams.get("refresh") === "1";
+        const meta = await syncAllSourcesIntoD1(env.DB, forceRefresh);
 
-        const [externalData, storiesRes, countsRes] = await Promise.all([
-          getAllExternalNews(env.DB, forceRefresh),
+        const [archiveRes, storiesRes, countsRes] = await Promise.all([
+          env.DB.prepare("SELECT * FROM news_articles ORDER BY published_at DESC LIMIT 120").all(),
           env.DB.prepare("SELECT * FROM stories ORDER BY publishedAt DESC LIMIT 30").all(),
           env.DB.prepare("SELECT articleId, COUNT(*) AS cnt FROM comments GROUP BY articleId").all()
         ]);
@@ -425,6 +618,22 @@ export default {
         for (const row of countsRes.results || []) {
           commentCounts[row.articleId] = Number(row.cnt || 0);
         }
+
+        const archivedArticles = (archiveRes.results || []).map((r) => ({
+          id: r.id,
+          title: r.title,
+          imageUrl: r.image_url || null,
+          category: r.category,
+          sourceType: r.source_type,
+          author: r.author,
+          summary: r.summary,
+          content: JSON.parse(r.content_json || "[]"),
+          source: r.source,
+          sourceUrl: r.source_url,
+          publishedAt: r.published_at,
+          views: r.views || 0,
+          isCommunity: false
+        }));
 
         const communityArticles = (storiesRes.results || []).map((s) => ({
           ...s,
@@ -438,66 +647,47 @@ export default {
           views: 0
         }));
 
-        const articles = [...externalData.articles, ...communityArticles]
+        const articles = [...archivedArticles, ...communityArticles]
           .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
           .map((item) => ({
             ...item,
-            commentCount: commentCounts[item.id] ?? item.commentCount ?? 0
+            commentCount: commentCounts[item.id] ?? 0
           }));
 
         return reply({
           articles,
           sourcesStatus: [
-            ...externalData.sourcesStatus,
+            ...meta.sourcesStatus,
             { name: "BLOX DAILY Community", ok: true, count: communityArticles.length }
           ],
-          fetchedAt: new Date(externalData.fetchedAt).toISOString()
+          fetchedAt: new Date(meta.fetchedAt).toISOString()
         });
       }
 
       if (path === "/api/article" && request.method === "GET") {
         const id = (url.searchParams.get("id") || "").trim();
 
-        if (id.startsWith("roblox-")) {
-          const topicId = id.replace("roblox-", "");
-          if (!/^\d+$/.test(topicId)) return reply({ error: "Invalid ID" }, 400);
+        const archived = await env.DB
+          .prepare("SELECT * FROM news_articles WHERE id = ?")
+          .bind(id)
+          .first();
 
-          const response = await fetch(`https://devforum.roblox.com/t/${topicId}.json`, {
-            headers: { "User-Agent": "BloxDailyBot/3.0", "Accept": "application/json" }
-          });
-          if (!response.ok) return reply({ error: "Article unavailable" }, 404);
-
-          const topic = await response.json();
-          const firstPost = topic.post_stream?.posts?.[0];
-          const paragraphs = htmlToParagraphs(firstPost?.cooked || "");
-
+        if (archived) {
           return reply({
-            id,
-            title: topic.title,
-            imageUrl: getRobloxImage(topic),
-            category: "Official",
-            sourceType: "official",
-            author: firstPost?.username || "Roblox",
-            summary: pickBestSummary(paragraphs, "Official Roblox announcement."),
-            content: paragraphs.length
-              ? paragraphs
-              : ["Open the original announcement below to view the full post on the Roblox Developer Forum."],
-            source: "Roblox Developer Forum",
-            sourceUrl: `https://devforum.roblox.com/t/${topic.slug || "topic"}/${topicId}`,
-            publishedAt: topic.created_at,
+            id: archived.id,
+            title: archived.title,
+            imageUrl: archived.image_url || null,
+            category: archived.category,
+            sourceType: archived.source_type,
+            author: archived.author,
+            summary: archived.summary,
+            content: JSON.parse(archived.content_json || "[]"),
+            source: archived.source,
+            sourceUrl: archived.source_url,
+            publishedAt: archived.published_at,
             isCommunity: false,
-            views: topic.views || 0
+            views: archived.views || 0
           });
-        }
-
-        if (id.startsWith("press-")) {
-          const cached = await env.DB
-            .prepare("SELECT payload_json FROM news_cache WHERE cache_key = ?")
-            .bind(CACHE_KEY)
-            .first();
-          const found = cached ? JSON.parse(cached.payload_json).articles?.find((a) => a.id === id) : null;
-          if (!found) return reply({ error: "Article not found" }, 404);
-          return reply(found);
         }
 
         const story = await env.DB.prepare("SELECT * FROM stories WHERE id = ?").bind(id).first();
