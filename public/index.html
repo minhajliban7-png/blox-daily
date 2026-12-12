@@ -10,8 +10,8 @@
   <style>
     :root {
       --bg: #101114;
-      --bg-mesh-1: rgba(245, 158, 11, 0.14);
-      --bg-mesh-2: rgba(16, 185, 129, 0.11);
+      --bg-mesh-1: rgba(245, 158, 11, 0.16);
+      --bg-mesh-2: rgba(16, 185, 129, 0.12);
       --surface: #181a20;
       --surface-2: #21242c;
       --surface-3: #2a2e38;
@@ -57,10 +57,22 @@
       color: var(--text);
       line-height: 1.58;
       overflow-x: hidden;
-      transition: background-color 0.5s ease, color 0.35s ease;
+      transition: background-color 0.45s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease;
     }
 
-    /* Ambient animated background glow */
+    /* Reading scroll indicator */
+    #reading-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--emerald));
+      z-index: 200;
+      transition: width 0.12s linear;
+    }
+
+    /* Ambient animated background orbs */
     .ambient-bg {
       position: fixed;
       inset: 0;
@@ -77,16 +89,16 @@
     }
 
     .orb-1 {
-      width: 520px;
-      height: 520px;
+      width: 540px;
+      height: 540px;
       top: -180px;
-      left: 8%;
+      left: 6%;
       background: var(--bg-mesh-1);
     }
 
     .orb-2 {
-      width: 460px;
-      height: 460px;
+      width: 480px;
+      height: 480px;
       top: -120px;
       right: 6%;
       background: var(--bg-mesh-2);
@@ -95,13 +107,13 @@
 
     @keyframes floatOrb {
       0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(40px, 30px) scale(1.08); }
+      100% { transform: translate(45px, 35px) scale(1.1); }
     }
 
-    @keyframes fadeUpIn {
+    @keyframes springFadeUp {
       from {
         opacity: 0;
-        transform: translateY(18px) scale(0.985);
+        transform: translateY(22px) scale(0.98);
       }
       to {
         opacity: 1;
@@ -109,10 +121,10 @@
       }
     }
 
-    @keyframes modalPop {
+    @keyframes modalSpring {
       from {
         opacity: 0;
-        transform: translateY(16px) scale(0.95);
+        transform: translateY(20px) scale(0.94);
       }
       to {
         opacity: 1;
@@ -133,7 +145,7 @@
 
     .anim-in {
       opacity: 0;
-      animation: fadeUpIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: springFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     h1, h2, h3, .brand-name { font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif; }
@@ -148,7 +160,7 @@
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
-      transition: background-color 0.5s ease, border-color 0.35s ease;
+      transition: background-color 0.45s ease, border-color 0.3s ease;
     }
 
     .navbar-inner {
@@ -181,7 +193,7 @@
     }
 
     .brand:hover .brand-mark {
-      transform: rotate(0deg) scale(1.08);
+      transform: rotate(0deg) scale(1.1);
       box-shadow: 0 10px 24px rgba(245, 158, 11, 0.45);
     }
 
@@ -195,7 +207,7 @@
       padding: 4px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      transition: background-color 0.4s ease, border-color 0.35s ease;
+      transition: background-color 0.35s ease, border-color 0.3s ease;
     }
 
     .menu-btn {
@@ -208,11 +220,11 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .menu-btn:hover { color: var(--text); transform: translateY(-1px); }
-    .menu-btn:active { transform: scale(0.96); }
+    .menu-btn:active { transform: scale(0.95); }
 
     .menu-btn.active {
       background: var(--accent);
@@ -234,12 +246,13 @@
       font-family: inherit;
       font-size: 13px;
       outline: none;
-      transition: all 0.2s ease;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .search-input:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+      width: 225px;
     }
 
     .search-icon {
@@ -265,11 +278,11 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.3s ease;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.3s ease;
     }
 
     .btn:hover { border-color: var(--border-strong); transform: translateY(-2px); }
-    .btn:active { transform: scale(0.96); }
+    .btn:active { transform: scale(0.95); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .btn-primary {
@@ -282,7 +295,7 @@
 
     .btn-primary:hover {
       filter: brightness(1.06);
-      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.38);
     }
 
     /* ---------- SHELL ---------- */
@@ -312,7 +325,7 @@
       gap: 32px;
       align-items: center;
       margin-bottom: 28px;
-      transition: background-color 0.45s ease, border-color 0.35s ease;
+      transition: background-color 0.45s ease, border-color 0.3s ease;
     }
 
     .welcome-kicker {
@@ -358,7 +371,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.4s ease;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease;
     }
 
     .stat-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
@@ -391,7 +404,7 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 14px;
-      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.4s ease;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.3s ease;
     }
 
     .hub-card::before {
@@ -404,7 +417,7 @@
       background: linear-gradient(90deg, var(--accent), var(--emerald));
       transform: scaleX(0);
       transform-origin: left;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .hub-card:hover::before { transform: scaleX(1); }
@@ -425,12 +438,12 @@
       align-items: center;
       justify-content: center;
       font-size: 20px;
-      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
     }
 
     .hub-card:hover .hub-icon {
-      transform: scale(1.12) rotate(-6deg);
-      background: rgba(245, 158, 11, 0.14);
+      transform: scale(1.15) rotate(-8deg);
+      background: rgba(245, 158, 11, 0.16);
     }
 
     .hub-title { margin: 0 0 4px 0; font-size: 16px; font-weight: 700; }
@@ -444,8 +457,8 @@
       justify-content: space-between;
     }
 
-    .hub-arrow { display: inline-block; transition: transform 0.25s ease; }
-    .hub-card:hover .hub-arrow { transform: translateX(5px); }
+    .hub-arrow { display: inline-block; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    .hub-card:hover .hub-arrow { transform: translateX(6px); }
 
     .preview-strip {
       display: grid;
@@ -473,12 +486,12 @@
       justify-content: flex-end;
       box-shadow: var(--shadow);
       cursor: pointer;
-      transition: border-color 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: border-color 0.25s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .hero-spotlight:hover { border-color: var(--border-strong); transform: translateY(-4px); }
     .hero-bg { position: absolute; inset: 0; z-index: 0; }
-    .hero-bg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .hero-bg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
     .hero-spotlight:hover .hero-bg img { transform: scale(1.06); }
 
     .hero-overlay {
@@ -500,13 +513,13 @@
       display: grid;
       grid-template-columns: 145px 1fr;
       cursor: pointer;
-      transition: border-color 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
+      transition: border-color 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .mini-feature:hover { border-color: var(--border-strong); transform: translateY(-4px); }
     .mini-media { background: var(--surface-2); overflow: hidden; }
-    .mini-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.45s ease; }
-    .mini-feature:hover .mini-media img { transform: scale(1.07); }
+    .mini-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+    .mini-feature:hover .mini-media img { transform: scale(1.08); }
     .mini-body { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
     .mini-title { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.3; }
 
@@ -530,16 +543,32 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.28s ease, background-color 0.4s ease;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.3s ease;
     }
+
+    /* Subtle angled sheen sweep on card hover */
+    .card::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(60deg, transparent 40%, rgba(255, 255, 255, 0.05) 50%, transparent 60%);
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+      pointer-events: none;
+    }
+
+    .card:hover::after { transform: translateX(100%); }
 
     .card:hover { transform: translateY(-6px); border-color: var(--border-strong); box-shadow: var(--shadow); }
     .card-media { height: 180px; overflow: hidden; cursor: pointer; background: var(--surface-2); position: relative; }
-    .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-    .card:hover .card-media img { transform: scale(1.07); }
+    .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+    .card:hover .card-media img { transform: scale(1.08); }
     .card-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
     .card-title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; }
-    .card-title a, .trend-title { transition: color 0.15s ease; }
+    .card-title a, .trend-title { transition: color 0.18s ease; }
     .card-title a:hover, .trend-title:hover { color: var(--accent); }
 
     .card-footer {
@@ -629,7 +658,7 @@
       transition: transform 0.35s ease;
     }
 
-    .card:hover .fallback-emblem { transform: rotate(0deg) scale(1.1); }
+    .card:hover .fallback-emblem { transform: rotate(0deg) scale(1.12); }
     .fallback-label { font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; opacity: 0.9; }
 
     /* ---------- READER & COMMENTS ---------- */
@@ -639,7 +668,7 @@
       border-radius: 20px;
       padding: 24px;
       margin-bottom: 22px;
-      transition: background-color 0.45s ease, border-color 0.35s ease;
+      transition: background-color 0.45s ease, border-color 0.3s ease;
     }
 
     .reader-title { margin: 14px 0 12px 0; font-size: 30px; font-weight: 700; line-height: 1.18; }
@@ -669,7 +698,7 @@
       font-family: inherit;
       font-size: 13.5px;
       outline: none;
-      transition: border-color 0.2s ease, background-color 0.35s ease;
+      transition: border-color 0.2s ease, background-color 0.3s ease;
     }
 
     .field:focus { border-color: var(--accent); }
@@ -682,7 +711,7 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       margin-bottom: 10px;
-      animation: fadeUpIn 0.35s ease forwards;
+      animation: springFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     .avatar {
@@ -702,8 +731,14 @@
     .sidebar { display: flex; flex-direction: column; gap: 20px; }
     .panel-title { margin: 0 0 14px 0; font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; }
 
-    .trend-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); transition: transform 0.2s ease; }
-    .trend-item:hover { transform: translateX(4px); }
+    .trend-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .trend-item:hover { transform: translateX(5px); }
     .trend-item:last-child { border-bottom: none; padding-bottom: 0; }
     .trend-rank { font-family: "Space Grotesk", sans-serif; font-size: 17px; font-weight: 700; color: var(--accent); min-width: 24px; }
     .trend-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; display: block; margin-bottom: 4px; }
@@ -733,7 +768,7 @@
       border-radius: 20px;
       padding: 24px;
       box-shadow: var(--shadow);
-      animation: modalPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      animation: modalSpring 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
 
     .footer {
@@ -778,6 +813,8 @@
   </style>
 </head>
 <body>
+
+  <div id="reading-progress"></div>
 
   <div class="ambient-bg">
     <div class="ambient-orb orb-1"></div>
@@ -864,6 +901,18 @@
       backendError: null,
       manualTheme: null
     };
+
+    // Track scroll reading progress bar
+    window.addEventListener("scroll", () => {
+      const bar = document.getElementById("reading-progress");
+      if (!state.activeArticle) {
+        bar.style.width = "0%";
+        return;
+      }
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = total > 0 ? (window.scrollY / total) * 100 : 0;
+      bar.style.width = `${Math.min(100, Math.max(0, progress))}%`;
+    });
 
     // Automatic UK (London) time-based theme: 06:00–17:59 = Light, 18:00–05:59 = Dark
     function getLondonHour() {
@@ -1193,7 +1242,7 @@
         : "Checking feeds...";
 
       return `
-        <aside class="sidebar anim-in" style="animation-delay: 120ms;">
+        <aside class="sidebar anim-in" style="animation-delay: 100ms;">
           <section class="panel">
             <h3 class="panel-title"><span>&#128293; Trending Stories</span></h3>
             <div>${trendingHtml}</div>
@@ -1264,14 +1313,14 @@
           </div>
         </section>
 
-        <div class="feed-header anim-in" style="animation-delay: 80ms;">
+        <div class="feed-header anim-in" style="animation-delay: 70ms;">
           <h2>Browse by Section</h2>
           <span style="font-size: 12.5px; color: var(--text-muted);">Pick a category to open</span>
         </div>
 
         <section class="menu-grid">
           ${menuCards.map((m, idx) => `
-            <div class="hub-card anim-in" style="animation-delay: ${110 + idx * 55}ms;" onclick="selectCategory('${m.cat}')">
+            <div class="hub-card anim-in" style="animation-delay: ${100 + idx * 50}ms;" onclick="selectCategory('${m.cat}')">
               <div>
                 <div class="hub-icon">${m.icon}</div>
                 <h3 class="hub-title" style="margin-top: 12px;">${m.title}</h3>
@@ -1286,13 +1335,13 @@
         </section>
 
         ${topThree.length > 0 ? `
-          <div class="feed-header anim-in" style="animation-delay: 360ms;">
+          <div class="feed-header anim-in" style="animation-delay: 340ms;">
             <h2>Top Headlines Right Now</h2>
             <a style="color: var(--accent); font-size: 13px; font-weight: 700;" onclick="selectCategory('ALL')">View All News &rarr;</a>
           </div>
           <section class="preview-strip">
             ${topThree.map((a, idx) => `
-              <article class="card anim-in" style="animation-delay: ${400 + idx * 65}ms;">
+              <article class="card anim-in" style="animation-delay: ${380 + idx * 60}ms;">
                 <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
                 <div class="card-body">
                   <div class="badges-row">
@@ -1334,6 +1383,7 @@
         return;
       }
 
+      // READER VIEW
       if (state.activeArticle) {
         const a = state.activeArticle;
         root.innerHTML = `
@@ -1396,11 +1446,13 @@
         return;
       }
 
+      // WELCOME MENU VIEW
       if (state.view === "menu") {
         root.innerHTML = renderMenuView();
         return;
       }
 
+      // FEED VIEW
       const filtered = getFiltered();
       const showBento = state.category === "ALL" && !state.search.trim() && filtered.length >= 3;
 
@@ -1438,7 +1490,7 @@
 
             <div class="bento-side">
               ${[sideOne, sideTwo].map((s, idx) => `
-                <article class="mini-feature anim-in" style="animation-delay: ${80 + idx * 70}ms;" onclick="openArticle('${escapeHtml(s.id)}')">
+                <article class="mini-feature anim-in" style="animation-delay: ${70 + idx * 60}ms;" onclick="openArticle('${escapeHtml(s.id)}')">
                   <div class="mini-media">${renderMedia(s)}</div>
                   <div class="mini-body">
                     <div>
@@ -1468,7 +1520,7 @@
         ${bentoHtml}
         <div class="main-grid">
           <div>
-            <div class="feed-header anim-in" style="animation-delay: 140ms;">
+            <div class="feed-header anim-in" style="animation-delay: 110ms;">
               <h2>${heading}</h2>
               <span style="font-size: 12.5px; color: var(--text-muted);">Showing ${visibleList.length} of ${list.length} stories</span>
             </div>
@@ -1476,7 +1528,7 @@
               ? `<div class="panel anim-in">No stories matched your filter. <a style="color: var(--accent); font-weight: 700;" onclick="selectCategory('ALL')">View all news</a></div>`
               : `<div class="news-grid">
                   ${visibleList.map((a, idx) => `
-                    <article class="card anim-in" style="animation-delay: ${Math.min(idx, 10) * 45}ms;">
+                    <article class="card anim-in" style="animation-delay: ${Math.min(idx, 12) * 40}ms;">
                       <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
                       <div class="card-body">
                         <div class="badges-row">
@@ -1505,6 +1557,7 @@
       `;
     }
 
+    // Initialize London theme check + auto-check every 60s
     syncThemeWithLondon();
     setInterval(syncThemeWithLondon, 60000);
     loadNews(false);
