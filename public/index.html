@@ -3,43 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLOX DAILY — Roblox Gaming, Creator &amp; Industry News</title>
+  <title>BLOX DAILY — Roblox Newsroom &amp; Community Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #090a0f;
-      --bg-mesh: radial-gradient(ellipse 80% 50% at 15% -10%, rgba(0, 162, 255, 0.22), transparent),
-                 radial-gradient(ellipse 60% 45% at 88% 0%, rgba(255, 59, 92, 0.14), transparent);
-      --surface: #11141e;
-      --surface-2: #181d2b;
-      --surface-3: #22293c;
+      --bg: #101114;
+      --bg-mesh: radial-gradient(ellipse 75% 45% at 18% -10%, rgba(245, 158, 11, 0.14), transparent),
+                 radial-gradient(ellipse 60% 45% at 88% 0%, rgba(16, 185, 129, 0.1), transparent);
+      --surface: #181a20;
+      --surface-2: #21242c;
+      --surface-3: #2a2e38;
       --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(0, 162, 255, 0.55);
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent: #00a2ff;
-      --accent-2: #ff3b5c;
-      --header-bg: rgba(9, 10, 15, 0.86);
-      --shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+      --border-strong: rgba(245, 158, 11, 0.55);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-ink: #111215;
+      --emerald: #10b981;
+      --header-bg: rgba(16, 17, 20, 0.88);
+      --shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
     }
 
     [data-theme="light"] {
-      --bg: #f6f8fc;
-      --bg-mesh: radial-gradient(ellipse 80% 50% at 15% -10%, rgba(0, 112, 243, 0.08), transparent),
-                 radial-gradient(ellipse 60% 45% at 88% 0%, rgba(225, 29, 72, 0.06), transparent);
+      --bg: #f6f6f7;
+      --bg-mesh: radial-gradient(ellipse 75% 45% at 18% -10%, rgba(217, 119, 6, 0.08), transparent),
+                 radial-gradient(ellipse 60% 45% at 88% 0%, rgba(5, 150, 105, 0.06), transparent);
       --surface: #ffffff;
-      --surface-2: #eef2f7;
-      --surface-3: #e2e8f0;
-      --border: rgba(15, 23, 42, 0.09);
-      --border-strong: rgba(0, 112, 243, 0.45);
-      --text: #0b0f19;
-      --text-muted: #475569;
-      --accent: #0070f3;
-      --accent-2: #e11d48;
-      --header-bg: rgba(255, 255, 255, 0.9);
-      --shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
+      --surface-2: #f1f2f4;
+      --surface-3: #e5e7eb;
+      --border: rgba(17, 24, 39, 0.09);
+      --border-strong: rgba(217, 119, 6, 0.5);
+      --text: #111827;
+      --text-muted: #4b5563;
+      --accent: #d97706;
+      --accent-ink: #ffffff;
+      --emerald: #059669;
+      --header-bg: rgba(255, 255, 255, 0.92);
+      --shadow: 0 12px 30px rgba(17, 24, 39, 0.07);
     }
 
     * { box-sizing: border-box; }
@@ -57,57 +59,7 @@
     h1, h2, h3, .brand-name { font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif; }
     a { color: inherit; text-decoration: none; cursor: pointer; }
 
-    /* ---------- TOP BREAKING WIRE STRIP ---------- */
-    .wire-strip {
-      background: linear-gradient(90deg, rgba(0, 162, 255, 0.14), rgba(255, 59, 92, 0.12));
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-      padding: 6px 24px;
-    }
-
-    .wire-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .wire-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .wire-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--accent-2);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 10px;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      flex-shrink: 0;
-    }
-
-    .wire-headline {
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 680px;
-    }
-
-    .wire-headline:hover { color: var(--accent); }
-
-    /* ---------- MAIN HEADER MENU ---------- */
+    /* ---------- HEADER ---------- */
     .navbar {
       position: sticky;
       top: 0;
@@ -121,40 +73,32 @@
     .navbar-inner {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 12px 24px;
+      padding: 13px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 18px;
+      gap: 16px;
       flex-wrap: wrap;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-    }
+    .brand { display: flex; align-items: center; gap: 11px; }
 
     .brand-mark {
       width: 38px;
       height: 38px;
       border-radius: 11px;
-      background: linear-gradient(135deg, var(--accent), #6366f1);
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #ffffff;
+      color: #111215;
       font-weight: 800;
       font-size: 19px;
       transform: rotate(-6deg);
-      box-shadow: 0 6px 20px rgba(0, 162, 255, 0.35);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.32);
     }
 
-    .brand-name {
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.6px;
-    }
+    .brand-name { font-size: 21px; font-weight: 700; letter-spacing: -0.6px; }
 
     .menu-links {
       display: flex;
@@ -183,17 +127,11 @@
 
     .menu-btn.active {
       background: var(--accent);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(0, 162, 255, 0.3);
+      color: var(--accent-ink);
+      font-weight: 700;
     }
 
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .search-box { position: relative; width: 210px; }
 
     .search-input {
@@ -224,7 +162,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 14px;
+      padding: 9px 15px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -240,24 +178,148 @@
     .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .btn-primary {
-      background: linear-gradient(135deg, var(--accent), #2563eb);
-      border-color: transparent;
-      color: #ffffff;
-      box-shadow: 0 6px 18px rgba(0, 162, 255, 0.28);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25);
     }
 
-    /* ---------- BENTO WELCOME TOP SECTION ---------- */
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    /* ---------- SHELL ---------- */
     .shell {
       max-width: 1280px;
-      margin: 24px auto 64px auto;
+      margin: 28px auto 64px auto;
       padding: 0 24px;
     }
 
+    /* ---------- WELCOME MENU HUB ---------- */
+    .welcome-hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px 36px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 32px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .welcome-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .welcome-title {
+      margin: 0 0 12px 0;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.8px;
+    }
+
+    .welcome-sub {
+      margin: 0 0 22px 0;
+      font-size: 15.5px;
+      color: var(--text-muted);
+      max-width: 56ch;
+    }
+
+    .welcome-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .stat-num {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-lbl { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .hub-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .hub-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .hub-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .hub-title { margin: 0 0 4px 0; font-size: 16px; font-weight: 700; }
+    .hub-desc { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+    .hub-foot { font-size: 12px; font-weight: 700; color: var(--accent); display: flex; justify-content: space-between; }
+
+    .preview-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    /* ---------- BENTO & FEED ---------- */
     .bento-top {
       display: grid;
       grid-template-columns: 1.45fr 1fr;
       gap: 20px;
-      margin-bottom: 32px;
+      margin-bottom: 30px;
     }
 
     .hero-spotlight {
@@ -266,7 +328,7 @@
       border: 1px solid var(--border);
       border-radius: 22px;
       overflow: hidden;
-      min-height: 390px;
+      min-height: 380px;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
@@ -276,44 +338,20 @@
     }
 
     .hero-spotlight:hover { border-color: var(--border-strong); transform: translateY(-2px); }
-
-    .hero-bg {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-    }
-
-    .hero-bg img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.4s ease;
-    }
-
+    .hero-bg { position: absolute; inset: 0; z-index: 0; }
+    .hero-bg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
     .hero-spotlight:hover .hero-bg img { transform: scale(1.04); }
 
     .hero-overlay {
       position: relative;
       z-index: 1;
       padding: 28px;
-      background: linear-gradient(to top, rgba(9, 10, 15, 0.96) 15%, rgba(9, 10, 15, 0.72) 60%, rgba(9, 10, 15, 0.15) 100%);
+      background: linear-gradient(to top, rgba(16, 17, 20, 0.96) 15%, rgba(16, 17, 20, 0.72) 60%, rgba(16, 17, 20, 0.15) 100%);
       color: #ffffff;
     }
 
-    .hero-title {
-      margin: 10px 0 10px 0;
-      font-size: 28px;
-      font-weight: 700;
-      line-height: 1.18;
-      letter-spacing: -0.5px;
-    }
-
-    .bento-side {
-      display: grid;
-      grid-template-rows: 1fr 1fr;
-      gap: 18px;
-    }
+    .hero-title { margin: 10px 0 10px 0; font-size: 28px; font-weight: 700; line-height: 1.18; }
+    .bento-side { display: grid; grid-template-rows: 1fr 1fr; gap: 18px; }
 
     .mini-feature {
       background: var(--surface);
@@ -327,13 +365,11 @@
     }
 
     .mini-feature:hover { border-color: var(--border-strong); transform: translateY(-2px); }
-
     .mini-media { background: var(--surface-2); overflow: hidden; }
     .mini-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .mini-body { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
     .mini-title { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.3; }
 
-    /* ---------- MAIN CONTENT + SIDEBAR ---------- */
     .main-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 330px;
@@ -341,20 +377,10 @@
       align-items: start;
     }
 
-    .feed-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
+    .feed-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .feed-header h2 { margin: 0; font-size: 21px; font-weight: 700; }
 
-    .feed-header h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.3px; }
-
-    .news-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
-    }
+    .news-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 
     .card {
       background: var(--surface);
@@ -399,10 +425,10 @@
       text-transform: uppercase;
     }
 
-    .badge-official { background: rgba(0, 162, 255, 0.18); color: #38bdf8; }
-    .badge-games { background: rgba(255, 59, 92, 0.18); color: #ff6b84; }
+    .badge-official { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .badge-games { background: rgba(249, 115, 22, 0.18); color: #fb923c; }
     .badge-community { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-    .badge-industry { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .badge-industry { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
 
     .source-tag {
       font-size: 11px;
@@ -414,13 +440,14 @@
       color: var(--text-muted);
     }
 
-    .source-tag.is-official { border-color: rgba(0, 162, 255, 0.4); color: #38bdf8; }
-    .source-tag.is-youtube { border-color: rgba(255, 59, 92, 0.45); color: #ff6b84; }
+    .source-tag.is-official { border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
+    .source-tag.is-youtube { border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
 
-    [data-theme="light"] .badge-official, [data-theme="light"] .source-tag.is-official { color: #0369a1; }
-    [data-theme="light"] .badge-games, [data-theme="light"] .source-tag.is-youtube { color: #be123c; }
+    [data-theme="light"] .badge-official, [data-theme="light"] .source-tag.is-official { color: #b45309; }
+    [data-theme="light"] .badge-games { color: #c2410c; }
     [data-theme="light"] .badge-community { color: #047857; }
-    [data-theme="light"] .badge-industry { color: #b45309; }
+    [data-theme="light"] .badge-industry { color: #7e22ce; }
+    [data-theme="light"] .source-tag.is-youtube { color: #dc2626; }
 
     .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
     .excerpt { margin: 0; font-size: 13.5px; color: var(--text-muted); overflow-wrap: anywhere; }
@@ -439,10 +466,10 @@
       text-align: center;
     }
 
-    .fallback-official { background: linear-gradient(135deg, #0c1428 0%, #1d4ed8 55%, #00a2ff 100%); }
-    .fallback-games { background: linear-gradient(135deg, #2e0820 0%, #be123c 55%, #ff3b5c 100%); }
-    .fallback-community { background: linear-gradient(135deg, #042f2e 0%, #047857 55%, #10b981 100%); }
-    .fallback-industry { background: linear-gradient(135deg, #1e1b4b 0%, #92400e 55%, #f59e0b 100%); }
+    .fallback-official { background: linear-gradient(135deg, #1f1a12 0%, #92400e 55%, #f59e0b 100%); }
+    .fallback-games { background: linear-gradient(135deg, #271310 0%, #9a3412 55%, #f97316 100%); }
+    .fallback-community { background: linear-gradient(135deg, #0b241d 0%, #047857 55%, #10b981 100%); }
+    .fallback-industry { background: linear-gradient(135deg, #1e132b 0%, #6b21a8 55%, #a855f7 100%); }
 
     .fallback-emblem {
       width: 44px;
@@ -461,7 +488,7 @@
 
     .fallback-label { font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; opacity: 0.9; }
 
-    /* ---------- ARTICLE READER & COMMENTS ---------- */
+    /* ---------- READER & COMMENTS ---------- */
     .reader, .comments-panel, .panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -515,8 +542,8 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), #6366f1);
-      color: #ffffff;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #111215;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -540,7 +567,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(8px);
       display: none;
       align-items: center;
@@ -574,16 +601,21 @@
       color: var(--text-muted);
     }
 
-    @media (max-width: 1020px) {
+    @media (max-width: 1050px) {
+      .welcome-hero { grid-template-columns: 1fr; }
+      .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .preview-strip { grid-template-columns: 1fr; }
       .bento-top { grid-template-columns: 1fr; }
       .main-grid { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 680px) {
+      .menu-grid { grid-template-columns: 1fr; }
       .news-grid { grid-template-columns: 1fr; }
       .mini-feature { grid-template-columns: 110px 1fr; }
       .menu-links { width: 100%; overflow-x: auto; }
       .search-box { width: 100%; }
+      .welcome-title { font-size: 28px; }
       .hero-title { font-size: 22px; }
       .reader-title { font-size: 23px; }
     }
@@ -591,27 +623,17 @@
 </head>
 <body>
 
-  <!-- BREAKING WIRE -->
-  <div class="wire-strip">
-    <div class="wire-inner">
-      <div class="wire-left">
-        <span class="wire-pill">Live Wire</span>
-        <a class="wire-headline" id="wire-headline" onclick="openLatest()">Loading latest Roblox headlines...</a>
-      </div>
-      <div id="sync-status" style="color: var(--text-muted);">Syncing feeds...</div>
-    </div>
-  </div>
-
-  <!-- IMPROVED TOP MENU -->
+  <!-- TOP NAVIGATION -->
   <header class="navbar">
     <div class="navbar-inner">
-      <a class="brand" onclick="goHome()">
+      <a class="brand" onclick="goMenu()">
         <span class="brand-mark">B</span>
         <span class="brand-name">BLOX DAILY</span>
       </a>
 
       <nav class="menu-links" id="cat-tabs">
-        <button class="menu-btn active" data-cat="ALL" onclick="selectCategory('ALL')">All News</button>
+        <button class="menu-btn active" data-view="menu" onclick="goMenu()">Menu</button>
+        <button class="menu-btn" data-cat="ALL" onclick="selectCategory('ALL')">All News</button>
         <button class="menu-btn" data-cat="Official" onclick="selectCategory('Official')">Official</button>
         <button class="menu-btn" data-cat="Games" onclick="selectCategory('Games')">Games</button>
         <button class="menu-btn" data-cat="Community" onclick="selectCategory('Community')">Community</button>
@@ -636,7 +658,7 @@
 
   <footer class="footer">
     <div><strong>BLOX DAILY</strong> &bull; Roblox Gaming, Creator &amp; Industry News (6-Month Rolling Archive).</div>
-    <div>Official announcements, creator videos, and independent reporting are clearly labeled.</div>
+    <div>Official announcements, creator news videos, Reddit discussions, and press reports are clearly labeled.</div>
   </footer>
 
   <!-- SUBMIT STORY MODAL -->
@@ -669,15 +691,16 @@
   </div>
 
   <script>
-    const THEME_KEY = "blox_daily_theme_v3";
+    const THEME_KEY = "blox_daily_theme_v4";
 
     let state = {
+      view: "menu", // "menu" | "feed"
       articles: [],
       sourcesStatus: [],
       fetchedAt: null,
       category: "ALL",
       search: "",
-      visibleLimit: 14,
+      visibleLimit: 18,
       activeArticle: null,
       activeComments: [],
       loadingFeed: true,
@@ -711,7 +734,7 @@
 
     function getSourceBadge(a) {
       if (a.sourceType === "official") return `<span class="source-tag is-official">&#10003; Official</span>`;
-      if (a.sourceType === "youtube") return `<span class="source-tag is-youtube">&#9654; Creator Video</span>`;
+      if (a.sourceType === "youtube") return `<span class="source-tag is-youtube">&#9654; Creator News</span>`;
       if (a.sourceType === "community" || a.isCommunity) return `<span class="source-tag">Community</span>`;
       return `<span class="source-tag">Reporting</span>`;
     }
@@ -770,10 +793,6 @@
         btn.innerHTML = "&#8635; Sync";
         render();
       }
-    }
-
-    function openLatest() {
-      if (state.articles.length > 0) openArticle(state.articles[0].id);
     }
 
     async function openArticle(id) {
@@ -885,31 +904,34 @@
       }
     }
 
-    function goHome() {
+    function goMenu() {
       state.activeArticle = null;
-      state.category = "ALL";
+      state.view = "menu";
       state.search = "";
-      state.visibleLimit = 14;
       document.getElementById("search-input").value = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
       render();
     }
 
     function selectCategory(cat) {
       state.activeArticle = null;
+      state.view = "feed";
       state.category = cat;
-      state.visibleLimit = 14;
+      state.visibleLimit = 18;
+      window.scrollTo({ top: 0, behavior: "smooth" });
       render();
     }
 
     function handleSearch(val) {
       state.search = val;
-      state.visibleLimit = 14;
+      if (val.trim()) state.view = "feed";
+      state.visibleLimit = 18;
       if (state.activeArticle) state.activeArticle = null;
       render();
     }
 
     function showMore() {
-      state.visibleLimit += 14;
+      state.visibleLimit += 18;
       render();
     }
 
@@ -927,6 +949,11 @@
           (a.author || "").toLowerCase().includes(q);
         return catOk && qOk;
       });
+    }
+
+    function countByCategory(cat) {
+      if (cat === "ALL") return state.articles.length;
+      return state.articles.filter((a) => (a.category || "").toLowerCase() === cat.toLowerCase()).length;
     }
 
     function renderSidebarHtml() {
@@ -950,7 +977,7 @@
         ? state.sourcesStatus.map((s) => `
           <div class="source-row">
             <span>${escapeHtml(s.name)}</span>
-            <strong style="color: ${s.ok ? "#10b981" : "#ef4444"};">${s.ok ? `${s.count} live` : "offline"}</strong>
+            <strong style="color: ${s.ok ? "var(--emerald)" : "#ef4444"};">${s.ok ? `${s.count} live` : "offline"}</strong>
           </div>
         `).join("")
         : "Checking feeds...";
@@ -978,22 +1005,112 @@
       `;
     }
 
+    function renderMenuView() {
+      const activeSources = state.sourcesStatus.filter((s) => s.ok).length;
+      const topThree = state.articles.slice(0, 3);
+
+      const menuCards = [
+        { cat: "ALL", icon: "&#128240;", title: "All Roblox News", desc: "Every official, creator, game & business headline in one feed." },
+        { cat: "Official", icon: "&#128737;", title: "Official Roblox", desc: "DevForum announcements, Studio betas, policy & platform updates." },
+        { cat: "Games", icon: "&#127918;", title: "Roblox Games", desc: "Major experience updates, seasonal events, and new releases." },
+        { cat: "Community", icon: "&#127909;", title: "Creators & Reddit", desc: "KreekCraft, SharkBlox, Reddit discussions & community stories." },
+        { cat: "Industry", icon: "&#128200;", title: "Roblox Industry", desc: "Studios, partnerships, creator economy, and business news." }
+      ];
+
+      return `
+        <section class="welcome-hero">
+          <div>
+            <div class="welcome-kicker">
+              <span class="pulse-dot"></span>
+              <span>${state.fetchedAt ? `Live Wire Synced ${new Date(state.fetchedAt).toLocaleTimeString()}` : "Live Roblox Newsroom"}</span>
+            </div>
+            <h1 class="welcome-title">Welcome to BLOX DAILY.</h1>
+            <p class="welcome-sub">
+              Your all-in-one Roblox news publication. Choose a section below to jump into official announcements, game updates, creator news, and industry coverage.
+            </p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button class="btn btn-primary" onclick="selectCategory('ALL')">Enter Live Newsroom &rarr;</button>
+              <button class="btn" onclick="openModal()">+ Submit Community Story</button>
+            </div>
+          </div>
+
+          <div class="welcome-stats">
+            <div class="stat-card">
+              <div class="stat-num">${state.articles.length}</div>
+              <div class="stat-lbl">Stories in 6-Mo Archive</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">${activeSources}</div>
+              <div class="stat-lbl">Live News Sources</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">${countByCategory("Official")}</div>
+              <div class="stat-lbl">Official Updates</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num">${countByCategory("Community")}</div>
+              <div class="stat-lbl">Creator &amp; Community</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="feed-header">
+          <h2>Browse by Section</h2>
+          <span style="font-size: 12.5px; color: var(--text-muted);">Pick a category to open</span>
+        </div>
+
+        <section class="menu-grid">
+          ${menuCards.map((m) => `
+            <div class="hub-card" onclick="selectCategory('${m.cat}')">
+              <div>
+                <div class="hub-icon">${m.icon}</div>
+                <h3 class="hub-title" style="margin-top: 12px;">${m.title}</h3>
+                <p class="hub-desc">${m.desc}</p>
+              </div>
+              <div class="hub-foot">
+                <span>${countByCategory(m.cat)} stories</span>
+                <span>Open &rarr;</span>
+              </div>
+            </div>
+          `).join("")}
+        </section>
+
+        ${topThree.length > 0 ? `
+          <div class="feed-header">
+            <h2>Top Headlines Right Now</h2>
+            <a style="color: var(--accent); font-size: 13px; font-weight: 700;" onclick="selectCategory('ALL')">View All News &rarr;</a>
+          </div>
+          <section class="preview-strip">
+            ${topThree.map((a) => `
+              <article class="card">
+                <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
+                <div class="card-body">
+                  <div class="badges-row">
+                    <span class="badge ${getCategoryBadge(a.category)}">${escapeHtml(a.category)}</span>
+                    ${getSourceBadge(a)}
+                  </div>
+                  <h3 class="card-title"><a onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a></h3>
+                  <p class="excerpt">${escapeHtml(a.summary)}</p>
+                  <div class="card-footer">
+                    <span>${escapeHtml(a.source)}</span>
+                    <span>${formatDate(a.publishedAt)}</span>
+                  </div>
+                </div>
+              </article>
+            `).join("")}
+          </section>
+        ` : ""}
+      `;
+    }
+
     function render() {
       document.querySelectorAll("#cat-tabs .menu-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.cat === state.category && !state.activeArticle);
+        if (btn.dataset.view === "menu") {
+          btn.classList.toggle("active", state.view === "menu" && !state.activeArticle);
+        } else {
+          btn.classList.toggle("active", state.view === "feed" && btn.dataset.cat === state.category && !state.activeArticle);
+        }
       });
-
-      const wireEl = document.getElementById("wire-headline");
-      const statusEl = document.getElementById("sync-status");
-
-      if (state.articles[0]) {
-        wireEl.textContent = `${state.articles[0].title} (${state.articles[0].source})`;
-      }
-      if (state.backendError) {
-        statusEl.textContent = "Feed unavailable";
-      } else if (state.fetchedAt) {
-        statusEl.textContent = `Synced ${new Date(state.fetchedAt).toLocaleTimeString()} • 6-mo archive`;
-      }
 
       const root = document.getElementById("app-root");
 
@@ -1014,7 +1131,10 @@
           <div class="main-grid">
             <div>
               <article class="reader">
-                <button class="btn" onclick="state.activeArticle = null; render();">&larr; Back to All News</button>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button class="btn" onclick="state.activeArticle = null; render();">&larr; Back</button>
+                  <button class="btn" onclick="goMenu()">Home Menu</button>
+                </div>
                 <h1 class="reader-title">${escapeHtml(a.title)}</h1>
                 <div class="badges-row" style="margin-bottom: 10px;">
                   <span class="badge ${getCategoryBadge(a.category)}">${escapeHtml(a.category)}</span>
@@ -1038,7 +1158,7 @@
                 <h3 style="margin: 0 0 14px 0; font-size: 18px;">Shared Comments (${state.activeComments.length})</h3>
                 <form class="comment-form" onsubmit="handleComment(event, '${escapeHtml(a.id)}')">
                   <input type="text" id="c-author" class="field" placeholder="Your Roblox username" maxlength="40" required />
-                  <textarea id="c-text" rows="3" class="field" placeholder="Join the discussion (visible to all visitors)..." maxlength="2000" required></textarea>
+                  <textarea id="c-text" rows="3" class="field" placeholder="Join the discussion (visible to everyone)..." maxlength="2000" required></textarea>
                   <div style="display: flex; justify-content: flex-end;">
                     <button type="submit" id="c-submit-btn" class="btn btn-primary">Post Comment</button>
                   </div>
@@ -1067,7 +1187,13 @@
         return;
       }
 
-      // HOME / FEED VIEW
+      // WELCOME MENU VIEW
+      if (state.view === "menu") {
+        root.innerHTML = renderMenuView();
+        return;
+      }
+
+      // FEED VIEW
       const filtered = getFiltered();
       const showBento = state.category === "ALL" && !state.search.trim() && filtered.length >= 3;
 
@@ -1140,7 +1266,7 @@
               <span style="font-size: 12.5px; color: var(--text-muted);">Showing ${visibleList.length} of ${list.length} stories</span>
             </div>
             ${visibleList.length === 0
-              ? `<div class="panel">No stories matched your filter. <a style="color: var(--accent); font-weight: 700;" onclick="goHome()">Reset filters</a></div>`
+              ? `<div class="panel">No stories matched your filter. <a style="color: var(--accent); font-weight: 700;" onclick="selectCategory('ALL')">View all news</a></div>`
               : `<div class="news-grid">
                   ${visibleList.map((a) => `
                     <article class="card">
