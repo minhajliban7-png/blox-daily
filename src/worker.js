@@ -7,7 +7,7 @@ const corsHeaders = {
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
-const META_CACHE_KEY = "sync-meta-v6";
+const META_CACHE_KEY = "sync-meta-v7";
 const ALLOWED_CATEGORIES = new Set(["Official", "Games", "Community", "Industry"]);
 
 const BLOCKED_WORDS = [
@@ -40,7 +40,7 @@ const CURATED_GAMES = [
     name: "Dress to Impress",
     developer: "Dress to Impress Group",
     placeUrl: "https://www.roblox.com/games/15101393044",
-    description: "Compete in runway fashion competitions, dress up under timed style themes, and climb fashion ranks.",
+    description: "Compete in timed runway competitions, customize chic outfits, and climb styling tiers.",
     keywords: ["dress to impress", "dti"],
     category: "Games",
     genre: "Fashion / Social"
@@ -50,7 +50,7 @@ const CURATED_GAMES = [
     name: "Blox Fruits",
     developer: "Gamer Robot Inc",
     placeUrl: "https://www.roblox.com/games/2753915549",
-    description: "Train swordsmanship, master mythical Devil Fruits, and sail treacherous seas in this massive anime RPG.",
+    description: "Master swordsmanship, discover mystical Devil Fruits, and sail challenging seas in this anime adventure.",
     keywords: ["blox fruits", "devil fruit"],
     category: "Games",
     genre: "Action / RPG"
@@ -60,7 +60,7 @@ const CURATED_GAMES = [
     name: "Adopt Me!",
     developer: "Uplift Games",
     placeUrl: "https://www.roblox.com/games/920587237",
-    description: "Raise and dress cute pets, build your dream house, and trade with friends on Adoption Island.",
+    description: "Hatch, raise, and trade cute pets, design custom homes, and explore Adoption Island with friends.",
     keywords: ["adopt me"],
     category: "Games",
     genre: "Roleplay / Simulation"
@@ -70,27 +70,27 @@ const CURATED_GAMES = [
     name: "Brookhaven RP",
     developer: "Wolfpaq",
     placeUrl: "https://www.roblox.com/games/4924922222",
-    description: "A sprawling hangout and town roleplay experience where players own homes, drive vehicles, and roleplay.",
+    description: "A premier open-ended hangout roleplay experience featuring custom properties, vehicles, and neighborhoods.",
     keywords: ["brookhaven"],
     category: "Games",
-    genre: "Roleplay"
+    genre: "Town & City / Roleplay"
   },
   {
     id: "doors",
     name: "DOORS",
     developer: "LSPLASH",
     placeUrl: "https://www.roblox.com/games/6516141723",
-    description: "A first-person rogue-lite horror game navigating dozens of eerie hotel doors while dodging deadly entities.",
+    description: "A celebrated first-person roguelite horror experience maneuvering through randomized hotel rooms.",
     keywords: ["doors", "lsplash"],
     category: "Games",
-    genre: "Horror / Survival"
+    genre: "Horror / Roguelite"
   },
   {
     id: "dandys-world",
     name: "Dandy's World",
     developer: "BlushCrunch Studio",
     placeUrl: "https://www.roblox.com/games/16281002047",
-    description: "A cooperative survival mascot-horror experience dodging Twisted toons while collecting research on Gardenview floors.",
+    description: "A cooperative mascot-survival horror challenge navigating Gardenview floors while collecting research tapes.",
     keywords: ["dandy's world", "dandys world"],
     category: "Games",
     genre: "Co-op / Horror"
@@ -100,31 +100,31 @@ const CURATED_GAMES = [
     name: "Fisch",
     developer: "Wooz Studios",
     placeUrl: "https://www.roblox.com/games/16732694052",
-    description: "Cast your rod, explore open islands, complete bestiaries, and discover rare mythical fish species.",
+    description: "Cast deep-water lines, explore weather-beaten islands, and complete expansive marine bestiaries.",
     keywords: ["fisch"],
     category: "Games",
-    genre: "Adventure / Fishing"
+    genre: "Adventure / Exploration"
   },
   {
     id: "blade-ball",
     name: "Blade Ball",
     developer: "Wiggity.",
     placeUrl: "https://www.roblox.com/games/13772394625",
-    description: "High-stakes focus and timing game where a homing ball accelerates toward players, requiring timed deflections.",
+    description: "Reflex-heavy arena sports combat deflecting accelerating homing balls with special abilities.",
     keywords: ["blade ball"],
     category: "Games",
-    genre: "Arcade / Combat"
+    genre: "Combat / Arena"
   }
 ];
 
 const DEFAULT_POLL = {
-  id: "poll-2026-dec",
-  question: "What is your biggest priority for Roblox updates right now?",
+  id: "poll-2026-v2",
+  question: "What is the most exciting area of Roblox development right now?",
   options: [
-    "Better Studio physics & graphics engine",
-    "Stricter anti-cheat & moderation enforcement",
-    "Bigger creator revenue split",
-    "More classic community building events"
+    "Next-Gen Engine Physics & High-Fidelity Motion",
+    "Independent Creator Studios & Economy Expansion",
+    "Prompt-to-Experience AI Tools (Roblox Build)",
+    "Enhanced Platform Security & Real-Time Moderation"
   ]
 };
 
@@ -232,7 +232,7 @@ function pickBestSummary(paragraphs, fallback) {
   const good = paragraphs.find(
     (p) => !skip.has(p.toLowerCase().replace(/:$/, "")) && p.length >= 25
   );
-  return (good || paragraphs[0] || fallback || "Read the full story.").slice(0, 220);
+  return (good || paragraphs[0] || fallback || "Read the complete report on BLOX DAILY.").slice(0, 220);
 }
 
 function extractBestImageFromHtml(html) {
@@ -271,7 +271,7 @@ function getRobloxImage(topic) {
 
 function classifyHeadline(title, defaultCategory) {
   const lower = String(title || "").toLowerCase();
-  if (/(earnings|stock|rblx|acquisition|acquires|partnership|partner|revenue|investor|ceo|ipo|valuation|studio raises|business|brand integration)/.test(lower)) {
+  if (/(earnings|stock|rblx|acquisition|acquires|partnership|partner|revenue|investor|ceo|ipo|valuation|studio raises|business|brand integration|legal|lawsuit)/.test(lower)) {
     return "Industry";
   }
   if (/(creator|community|youtuber|streamer|devforum|ugc|developer awards|innovation awards|contest|kreekcraft|flamingo|thinknoodles|itsfunneh|inquisitormaster|sharkblox|chizeled|parlo|reddit)/.test(lower)) {
@@ -289,10 +289,32 @@ function isWithinSixMonths(isoDate) {
   return ts >= Date.now() - SIX_MONTHS_MS;
 }
 
-// 1. Roblox DevForum Announcements & Updates
+function getTitleTokens(title) {
+  return new Set(
+    String(title || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, "")
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
+  );
+}
+
+function areTitlesDuplicate(t1, t2) {
+  const s1 = getTitleTokens(t1);
+  const s2 = getTitleTokens(t2);
+  if (!s1.size || !s2.size) return false;
+  let intersection = 0;
+  for (const w of s1) {
+    if (s2.has(w)) intersection++;
+  }
+  const similarity = intersection / Math.min(s1.size, s2.size);
+  return similarity >= 0.7;
+}
+
+// 1. Roblox Official DevForum Feeds
 async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   const res = await fetch(url, {
-    headers: { "User-Agent": "BloxDailyBot/6.0", "Accept": "application/json" },
+    headers: { "User-Agent": "BloxDailyBot/7.0", "Accept": "application/json" },
     signal: AbortSignal.timeout(7000)
   });
   if (!res.ok) throw new Error(`DevForum HTTP ${res.status}`);
@@ -321,7 +343,7 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   await Promise.allSettled(
     items.slice(0, 4).map(async (item) => {
       const r = await fetch(`https://devforum.roblox.com/t/${item.topicId}.json`, {
-        headers: { "User-Agent": "BloxDailyBot/6.0", "Accept": "application/json" },
+        headers: { "User-Agent": "BloxDailyBot/7.0", "Accept": "application/json" },
         signal: AbortSignal.timeout(4500)
       });
       if (!r.ok) return;
@@ -342,10 +364,9 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   return items.filter((i) => isWithinSixMonths(i.publishedAt));
 }
 
-// 2. YouTube News Feed (News only, No Shorts, No casual gameplay)
+// 2. YouTube Roblox News Channels
 async function resolveYouTubeChannelId(db, handleOrId) {
   if (/^UC[\w-]{20,}$/.test(handleOrId)) return handleOrId;
-
   const cacheKey = `yt-cid-${handleOrId.toLowerCase()}`;
   const cached = await db
     .prepare("SELECT payload_json FROM news_cache WHERE cache_key = ?")
@@ -354,7 +375,7 @@ async function resolveYouTubeChannelId(db, handleOrId) {
   if (cached?.payload_json) return cached.payload_json;
 
   const res = await fetch(`https://www.youtube.com/${handleOrId}`, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; BloxDailyBot/6.0)" },
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; BloxDailyBot/7.0)" },
     signal: AbortSignal.timeout(5000)
   });
   if (!res.ok) return null;
@@ -392,7 +413,7 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, isDedicatedNews
   if (!channelId) throw new Error(`Could not resolve ${label}`);
 
   const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
-    headers: { "User-Agent": "BloxDailyBot/6.0" },
+    headers: { "User-Agent": "BloxDailyBot/7.0" },
     signal: AbortSignal.timeout(6000)
   });
   if (!res.ok) throw new Error(`YouTube HTTP ${res.status}`);
@@ -403,7 +424,6 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, isDedicatedNews
 
   for (const entry of entries.slice(0, 15)) {
     if (items.length >= 10) break;
-
     const getTag = (tag) => {
       const m = entry.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
       return m ? m[1] : "";
@@ -428,7 +448,7 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, isDedicatedNews
 
     const summary = descLines[0]
       ? descLines[0].slice(0, 210)
-      : `Roblox news video by ${author} on YouTube.`;
+      : `Roblox news analysis and update report from ${author} on YouTube.`;
 
     items.push({
       id: `yt-${videoId || hashString(link)}`,
@@ -439,8 +459,8 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, isDedicatedNews
       author,
       summary,
       content: descLines.length
-        ? [...descLines, `Watch the full news report by ${author} on YouTube using the link below.`]
-        : [`Roblox news upload from ${author}. Click below to watch on YouTube.`],
+        ? [...descLines, `Watch the full video report by ${author} on YouTube at the link below.`]
+        : [`Roblox news video upload from ${author}. Watch on YouTube.`],
       source: `${author} (YouTube)`,
       sourceUrl: link,
       publishedAt,
@@ -454,7 +474,7 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, isDedicatedNews
 // 3. Reddit (r/roblox & r/robloxgamedev)
 async function fetchRedditFeed(subreddit, sourceLabel, defaultCategory) {
   const res = await fetch(`https://www.reddit.com/r/${subreddit}/hot.json?limit=25`, {
-    headers: { "User-Agent": "web:blox-daily:v6.0 (by /u/bloxdaily)" },
+    headers: { "User-Agent": "web:blox-daily:v7.0 (by /u/bloxdaily)" },
     signal: AbortSignal.timeout(6000)
   });
   if (!res.ok) throw new Error(`Reddit HTTP ${res.status}`);
@@ -512,11 +532,11 @@ async function fetchRedditFeed(subreddit, sourceLabel, defaultCategory) {
   return items;
 }
 
-// 4. Google News RSS (Press, Game updates & Industry)
+// 4. Google News RSS Feeds
 async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
   const res = await fetch(rssUrl, {
-    headers: { "User-Agent": "BloxDailyBot/6.0" },
+    headers: { "User-Agent": "BloxDailyBot/7.0" },
     signal: AbortSignal.timeout(7000)
   });
   if (!res.ok) throw new Error(`RSS HTTP ${res.status}`);
@@ -570,7 +590,7 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
       summary: summaryText,
       content: [
         summaryText,
-        `Published by ${publisher}. Click "Open Original Source" below to view the full article on ${publisher}'s website.`
+        `Published by ${publisher}. Click "Open Original Source" below to read the complete article on ${publisher}'s website.`
       ],
       source: publisher,
       sourceUrl: link,
@@ -630,15 +650,14 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
 
   const sourcesStatus = [];
   const toSave = [];
-  const seenTitles = new Set();
 
   results.forEach((r, idx) => {
     if (r.status === "fulfilled") {
       sourcesStatus.push({ name: names[idx], ok: true, count: r.value.length });
       for (const item of r.value) {
-        const norm = item.title.toLowerCase().replace(/[^a-z0-9]/g, "");
-        if (!seenTitles.has(norm)) {
-          seenTitles.add(norm);
+        // Deduplicate using token similarity
+        const duplicate = toSave.some((existing) => areTitlesDuplicate(existing.title, item.title));
+        if (!duplicate) {
           toSave.push(item);
         }
       }
@@ -679,7 +698,7 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     await db.batch(stmts);
   }
 
-  // 6-Month rolling prune
+  // 6-Month archive retention
   const cutoffIso = new Date(Date.now() - SIX_MONTHS_MS).toISOString();
   await db.batch([
     db.prepare("DELETE FROM news_articles WHERE published_at < ?").bind(cutoffIso),
@@ -774,6 +793,14 @@ export default {
             voter_hash TEXT NOT NULL,
             created_at TEXT NOT NULL
           )
+        `),
+        env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS article_reactions (
+            article_id TEXT NOT NULL,
+            reaction TEXT NOT NULL,
+            count INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (article_id, reaction)
+          )
         `)
       ]);
 
@@ -781,12 +808,54 @@ export default {
         await env.DB.prepare("ALTER TABLE stories ADD COLUMN imageUrl TEXT").run();
       } catch {}
 
+      // Robots.txt for SEO
+      if (path === "/robots.txt") {
+        const body = `User-agent: *\nAllow: /\nSitemap: https://${url.host}/sitemap.xml\n`;
+        return new Response(body, { headers: { "Content-Type": "text/plain" } });
+      }
+
+      // Sitemap.xml for SEO
+      if (path === "/sitemap.xml") {
+        const rows = await env.DB.prepare("SELECT id, published_at FROM news_articles ORDER BY published_at DESC LIMIT 60").all();
+        const urlsXml = (rows.results || []).map((r) => `
+          <url>
+            <loc>https://${url.host}/#article/${encodeURIComponent(r.id)}</loc>
+            <lastmod>${r.published_at.slice(0, 10)}</lastmod>
+            <changefreq>daily</changefreq>
+          </url>
+        `).join("");
+        const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+        <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          <url>
+            <loc>https://${url.host}/</loc>
+            <changefreq>hourly</changefreq>
+            <priority>1.0</priority>
+          </url>
+          ${urlsXml}
+        </urlset>`;
+        return new Response(sitemap, { headers: { "Content-Type": "application/xml" } });
+      }
+
       // 1. Curated Games Directory
       if (path === "/api/games" && request.method === "GET") {
         return reply({ games: CURATED_GAMES });
       }
 
-      // 2. Community Poll
+      // 2. Daily Briefing Generation (60-second catchup)
+      if (path === "/api/briefing" && request.method === "GET") {
+        const [offRow, gameRow, commRow] = await Promise.all([
+          env.DB.prepare("SELECT * FROM news_articles WHERE category = 'Official' ORDER BY published_at DESC LIMIT 1").first(),
+          env.DB.prepare("SELECT * FROM news_articles WHERE category = 'Games' ORDER BY published_at DESC LIMIT 1").first(),
+          env.DB.prepare("SELECT * FROM news_articles WHERE category IN ('Community', 'Industry') ORDER BY published_at DESC LIMIT 1").first()
+        ]);
+        const briefingItems = [offRow, gameRow, commRow].filter(Boolean);
+        return reply({
+          date: new Date().toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" }),
+          items: briefingItems
+        });
+      }
+
+      // 3. Shared Community Poll
       if (path === "/api/poll" && request.method === "GET") {
         const countsRes = await env.DB
           .prepare("SELECT option_idx, COUNT(*) as cnt FROM poll_votes WHERE poll_id = ? GROUP BY option_idx")
@@ -835,7 +904,7 @@ export default {
           .first();
 
         if (existing) {
-          return reply({ error: "You have already voted in this poll!" }, 400);
+          return reply({ error: "You have already cast a vote in this poll!" }, 400);
         }
 
         await env.DB
@@ -846,13 +915,41 @@ export default {
         return reply({ success: true });
       }
 
-      // 3. News Feed
+      // 4. Reactions
+      if (path === "/api/reactions" && request.method === "GET") {
+        const articleId = (url.searchParams.get("articleId") || "").trim();
+        const rows = await env.DB.prepare("SELECT reaction, count FROM article_reactions WHERE article_id = ?").bind(articleId).all();
+        const reactions = { hyped: 0, insightful: 0, agree: 0 };
+        for (const r of rows.results || []) {
+          reactions[r.reaction] = Number(r.count || 0);
+        }
+        return reply({ reactions });
+      }
+
+      if (path === "/api/reactions" && request.method === "POST") {
+        const data = await request.json();
+        const articleId = String(data.articleId || "").trim();
+        const reaction = String(data.reaction || "").trim().toLowerCase();
+        if (!["hyped", "insightful", "agree"].includes(reaction) || !articleId) {
+          return reply({ error: "Invalid reaction." }, 400);
+        }
+
+        await env.DB.prepare(`
+          INSERT INTO article_reactions (article_id, reaction, count)
+          VALUES (?, ?, 1)
+          ON CONFLICT(article_id, reaction) DO UPDATE SET count = count + 1
+        `).bind(articleId, reaction).run();
+
+        return reply({ success: true });
+      }
+
+      // 5. News Feed
       if (path === "/api/news" && request.method === "GET") {
         const forceRefresh = url.searchParams.get("refresh") === "1";
         const meta = await syncAllSourcesIntoD1(env.DB, forceRefresh);
 
         const [archiveRes, storiesRes, countsRes] = await Promise.all([
-          env.DB.prepare("SELECT * FROM news_articles ORDER BY published_at DESC LIMIT 180").all(),
+          env.DB.prepare("SELECT * FROM news_articles ORDER BY published_at DESC LIMIT 200").all(),
           env.DB.prepare("SELECT * FROM stories ORDER BY publishedAt DESC LIMIT 30").all(),
           env.DB.prepare("SELECT articleId, COUNT(*) AS cnt FROM comments GROUP BY articleId").all()
         ]);
@@ -907,11 +1004,10 @@ export default {
         });
       }
 
-      // 4. Single Article
+      // 6. Single Article
       if (path === "/api/article" && request.method === "GET") {
         const id = (url.searchParams.get("id") || "").trim();
 
-        // Increment views atomically
         try {
           await env.DB.prepare("UPDATE news_articles SET views = views + 1 WHERE id = ?").bind(id).run();
         } catch {}
@@ -955,7 +1051,7 @@ export default {
         });
       }
 
-      // 5. Comments
+      // 7. Comments
       if (path === "/api/comments" && request.method === "GET") {
         const result = await env.DB.prepare(
           "SELECT * FROM comments WHERE articleId = ? ORDER BY createdAt DESC LIMIT 100"
@@ -974,7 +1070,7 @@ export default {
 
         if (containsBadContent(data.author, data.text)) {
           return reply({
-            error: "Blocked by safety filter. Please keep BLOX DAILY respectful and free of spam/slang profanity."
+            error: "Blocked by safety filter. Please keep BLOX DAILY respectful and free of profanity or slang bypasses."
           }, 400);
         }
 
@@ -993,7 +1089,7 @@ export default {
         return reply({ comment });
       }
 
-      // 6. Community Submission
+      // 8. Story Submission
       if (path === "/api/submit" && request.method === "POST") {
         const data = await request.json();
 
