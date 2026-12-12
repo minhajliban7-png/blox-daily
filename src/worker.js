@@ -44,47 +44,120 @@ export default {
           createdAt TEXT NOT NULL
         )
       `).run();
+if (path === "/api/news" && request.method === "GET") {
+  const result = await env.DB.prepare(
+    "SELECT * FROM stories ORDER BY publishedAt DESC"
+  ).all();
 
-      if (path === "/api/news" && request.method === "GET") {
-        const result = await env.DB.prepare(
-          "SELECT * FROM stories ORDER BY publishedAt DESC"
-        ).all();
+  const communityArticles = result.results.map(s => ({
+    ...s,
+    content: [s.body],
+    source: "BLOX DAILY Community",
+    isCommunity: true,
+    views: 0,
+    commentCount: 0
+  }));
 
-        const articles = result.results.map(s => ({
-          ...s,
-          content: [s.body],
-          source: "BLOX DAILY Community",
-          isCommunity: true,
-          views: 0,
-          commentCount: 0
-        }));
+  let robloxArticles = [];
+  let robloxOk = false;
 
-        return reply({
-          articles,
-          sourcesStatus: [{
-            name: "Community stories",
-            ok: true,
-            count: articles.length
-          }],
-          fetchedAt: new Date().toISOString()
-        });
+  try {
+    const response = await fetch(
+      "https://devforum.roblox.com/c/updates/announcements/36.json"
+    );
+
+    if (!response.ok) throw new Error("Roblox feed unavailable");
+
+    const data = await response.json();
+
+    robloxArticles = (data.topic_list?.topics || []).map(topic => ({
+      id: "roblox-" + topic.id,
+      title: topic.title,
+      category: "Updates",
+      author: "Roblox",
+      summary: topic.excerpt || "Official Roblox announcement.",
+      content: [topic.excerpt || "Read the original announcement."],
+      source: "Roblox Developer Forum",
+      sourceUrl: `https://devforum.roblox.com/t/${topic.slug}/${topic.id}`,
+      publishedAt: topic.created_at,
+      views: topic.views || 0,
+      commentCount: Math.max(0, (topic.posts_count || 1) - 1),
+      isCommunity: false
+    }));
+
+    robloxOk = true;
+  } catch (error) {
+    robloxOk = false;
+  }
+
+  const articles = [...robloxArticles, ...communityArticles];
+
+  articles.sort((a, b) =>
+    new Date(b.publishedAt) - new Date(a.publishedAt)
+  );
+
+  return reply({
+    articles,
+    sourcesStatus: [
+      {
+        name: "Roblox Announcements",
+        ok: robloxOk,
+        count: robloxArticles.length
+      },
+      {
+        name: "Community stories",
+        ok: true,
+        count: communityArticles.length
       }
+    ],
+    fetchedAt: new Date().toISOString()
+  });
+}
 
-      if (path === "/api/article" && request.method === "GET") {
-        const story = await env.DB.prepare(
-          "SELECT * FROM stories WHERE id = ?"
-        ).bind(url.searchParams.get("id")).first();
+    if (path === "/api/article" && request.method === "GET") {
+  const id = url.searchParams.get("id");
 
-        if (!story) return reply({ error: "Story not found" }, 404);
+  if (id?.startsWith("roblox-")) {
+    const topicId = id.replace("roblox-", "");
+    const response = await fetch(
+      `https://devforum.roblox.com/t/${topicId}.json`
+    );
 
-        return reply({
-          ...story,
-          content: [story.body],
-          source: "BLOX DAILY Community",
-          isCommunity: true,
-          views: 0
-        });
-      }
+    if (!response.ok) {
+      return reply({ error: "Article unavailable" }, 404);
+    }
+
+    const topic = await response.json();
+
+    return reply({
+      id,
+      title: topic.title,
+      category: "Updates",
+      author: "Roblox",
+      summary: topic.excerpt || "",
+      content: [topic.excerpt || "Read the original announcement."],
+      source: "Roblox Developer Forum",
+      sourceUrl: `https://devforum.roblox.com/t/${topicId}`,
+      publishedAt: topic.created_at,
+      isCommunity: false,
+      views: topic.views || 0
+    });
+  }
+
+  const story = await env.DB.prepare(
+    "SELECT * FROM stories WHERE id = ?"
+  ).bind(id).first();
+
+  if (!story) return reply({ error: "Story not found" }, 404);
+
+  return reply({
+    ...story,
+    content: [story.body],
+    source: "BLOX DAILY Community",
+    isCommunity: true,
+    views: 0
+  });
+}
 
       if (path === "/api/comments" && request.method === "GET") {
         const result = await env.DB.prepare(
