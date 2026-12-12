@@ -1,0 +1,13 @@
+
+{
+  "name": "blox-daily",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-12",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "blox-daily-db",
+      "database_id": "b993a847-fa42-4302-a8b8-7cb7ba19ae47"
+    }
+  ]
+}
