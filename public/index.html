@@ -9,36 +9,37 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #07090f;
-      --bg-glow: radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.16), transparent 45%),
-                 radial-gradient(circle at 88% 10%, rgba(14, 165, 233, 0.12), transparent 40%);
-      --surface: #0e131d;
-      --surface-2: #151c2b;
-      --surface-3: #1c2538;
-      --border: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(56, 189, 248, 0.45);
+      --bg: #090a0f;
+      --bg-mesh: radial-gradient(ellipse 80% 50% at 15% -10%, rgba(0, 162, 255, 0.22), transparent),
+                 radial-gradient(ellipse 60% 45% at 88% 0%, rgba(255, 59, 92, 0.14), transparent);
+      --surface: #11141e;
+      --surface-2: #181d2b;
+      --surface-3: #22293c;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(0, 162, 255, 0.55);
       --text: #f8fafc;
       --text-muted: #94a3b8;
-      --accent: #2563eb;
-      --accent-2: #0ea5e9;
-      --header-bg: rgba(7, 9, 15, 0.85);
-      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      --accent: #00a2ff;
+      --accent-2: #ff3b5c;
+      --header-bg: rgba(9, 10, 15, 0.86);
+      --shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
     }
 
     [data-theme="light"] {
-      --bg: #f4f7fb;
-      --bg-glow: radial-gradient(circle at 15% 0%, rgba(37, 99, 235, 0.08), transparent 45%);
+      --bg: #f6f8fc;
+      --bg-mesh: radial-gradient(ellipse 80% 50% at 15% -10%, rgba(0, 112, 243, 0.08), transparent),
+                 radial-gradient(ellipse 60% 45% at 88% 0%, rgba(225, 29, 72, 0.06), transparent);
       --surface: #ffffff;
-      --surface-2: #f1f5f9;
+      --surface-2: #eef2f7;
       --surface-3: #e2e8f0;
-      --border: rgba(15, 23, 42, 0.1);
-      --border-strong: rgba(37, 99, 235, 0.4);
-      --text: #0f172a;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(0, 112, 243, 0.45);
+      --text: #0b0f19;
       --text-muted: #475569;
-      --accent: #1d4ed8;
-      --accent-2: #0284c7;
-      --header-bg: rgba(255, 255, 255, 0.88);
-      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      --accent: #0070f3;
+      --accent-2: #e11d48;
+      --header-bg: rgba(255, 255, 255, 0.9);
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
     }
 
     * { box-sizing: border-box; }
@@ -47,121 +48,171 @@
       margin: 0;
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background-color: var(--bg);
-      background-image: var(--bg-glow);
+      background-image: var(--bg-mesh);
       background-attachment: fixed;
       color: var(--text);
       line-height: 1.58;
     }
 
-    h1, h2, h3, .brand-name {
-      font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-    }
-
+    h1, h2, h3, .brand-name { font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif; }
     a { color: inherit; text-decoration: none; cursor: pointer; }
 
-    /* ---------- HEADER ---------- */
-    .topbar {
+    /* ---------- TOP BREAKING WIRE STRIP ---------- */
+    .wire-strip {
+      background: linear-gradient(90deg, rgba(0, 162, 255, 0.14), rgba(255, 59, 92, 0.12));
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      padding: 6px 24px;
+    }
+
+    .wire-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wire-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .wire-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-2);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 10px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .wire-headline {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 680px;
+    }
+
+    .wire-headline:hover { color: var(--accent); }
+
+    /* ---------- MAIN HEADER MENU ---------- */
+    .navbar {
       position: sticky;
       top: 0;
       z-index: 100;
       background: var(--header-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
     }
 
-    .topbar-inner {
-      max-width: 1260px;
+    .navbar-inner {
+      max-width: 1280px;
       margin: 0 auto;
-      padding: 13px 24px;
+      padding: 12px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 18px;
       flex-wrap: wrap;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
     }
 
     .brand-mark {
       width: 38px;
       height: 38px;
       border-radius: 11px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      background: linear-gradient(135deg, var(--accent), #6366f1);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #ffffff;
       font-weight: 800;
-      font-size: 18px;
+      font-size: 19px;
       transform: rotate(-6deg);
-      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.4);
+      box-shadow: 0 6px 20px rgba(0, 162, 255, 0.35);
     }
 
     .brand-name {
       font-size: 21px;
       font-weight: 700;
       letter-spacing: -0.6px;
+    }
+
+    .menu-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .menu-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .menu-btn:hover { color: var(--text); }
+
+    .menu-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 162, 255, 0.3);
+    }
+
+    .nav-right {
       display: flex;
       align-items: center;
       gap: 8px;
-    }
-
-    .live-pill {
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.7px;
-      text-transform: uppercase;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.16);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-
-    [data-theme="light"] .live-pill { color: #047857; }
-
-    .nav-controls {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex: 1;
-      justify-content: flex-end;
       flex-wrap: wrap;
     }
 
-    .search-box {
-      position: relative;
-      width: 250px;
-      max-width: 100%;
-    }
+    .search-box { position: relative; width: 210px; }
 
     .search-input {
       width: 100%;
-      padding: 9px 14px 9px 36px;
-      border-radius: 11px;
+      padding: 8px 12px 8px 34px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
       font-family: inherit;
       font-size: 13px;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .search-input:focus {
-      border-color: var(--accent-2);
-      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
-    }
+    .search-input:focus { border-color: var(--accent); }
 
     .search-icon {
       position: absolute;
-      left: 12px;
+      left: 11px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--text-muted);
@@ -173,8 +224,8 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 9px 15px;
-      border-radius: 11px;
+      padding: 8px 14px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
@@ -185,211 +236,111 @@
       transition: all 0.15s ease;
     }
 
-    .btn:hover {
-      border-color: var(--border-strong);
-      transform: translateY(-1px);
-    }
-
+    .btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      background: linear-gradient(135deg, var(--accent), #2563eb);
       border-color: transparent;
       color: #ffffff;
-      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
+      box-shadow: 0 6px 18px rgba(0, 162, 255, 0.28);
     }
 
-    .btn-primary:hover {
-      filter: brightness(1.08);
-      border-color: transparent;
-    }
-
-    /* ---------- CATEGORY BAR & TICKER ---------- */
-    .subbar {
-      max-width: 1260px;
-      margin: 18px auto 0 auto;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .cat-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .cat-tab {
-      padding: 7px 15px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .cat-tab:hover { color: var(--text); border-color: var(--border-strong); }
-
-    .cat-tab.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .wire-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
-    }
-
-    /* ---------- MAIN GRID ---------- */
+    /* ---------- BENTO WELCOME TOP SECTION ---------- */
     .shell {
-      max-width: 1260px;
-      margin: 22px auto 60px auto;
+      max-width: 1280px;
+      margin: 24px auto 64px auto;
       padding: 0 24px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
-      gap: 28px;
-      align-items: start;
     }
 
-    /* ---------- FEATURED SPOTLIGHT ---------- */
-    .hero {
+    .bento-top {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .hero-spotlight {
+      position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 22px;
       overflow: hidden;
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      min-height: 390px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
       box-shadow: var(--shadow);
-      margin-bottom: 28px;
-      transition: border-color 0.2s ease;
-    }
-
-    .hero:hover { border-color: var(--border-strong); }
-
-    .hero-media {
-      min-height: 290px;
-      max-height: 360px;
-      overflow: hidden;
       cursor: pointer;
-      background: var(--surface-2);
+      transition: border-color 0.2s ease, transform 0.2s ease;
     }
 
-    .hero-media img, .card-media img {
+    .hero-spotlight:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .hero-bg img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.35s ease;
+      transition: transform 0.4s ease;
     }
 
-    .hero:hover .hero-media img, .card:hover .card-media img {
-      transform: scale(1.04);
-    }
+    .hero-spotlight:hover .hero-bg img { transform: scale(1.04); }
 
-    .hero-content {
+    .hero-overlay {
+      position: relative;
+      z-index: 1;
       padding: 28px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 16px;
+      background: linear-gradient(to top, rgba(9, 10, 15, 0.96) 15%, rgba(9, 10, 15, 0.72) 60%, rgba(9, 10, 15, 0.15) 100%);
+      color: #ffffff;
     }
 
     .hero-title {
-      margin: 10px 0 12px 0;
-      font-size: 27px;
+      margin: 10px 0 10px 0;
+      font-size: 28px;
       font-weight: 700;
       line-height: 1.18;
       letter-spacing: -0.5px;
     }
 
-    .hero-title a:hover, .card-title a:hover, .trend-title:hover {
-      color: var(--accent-2);
+    .bento-side {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 18px;
     }
 
-    /* ---------- BADGES ---------- */
-    .badges-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-    }
-
-    .badge-official { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
-    .badge-games { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
-    .badge-community { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-    .badge-industry { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
-
-    .source-tag {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--surface-2);
+    .mini-feature {
+      background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--text-muted);
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      cursor: pointer;
+      transition: border-color 0.18s ease, transform 0.18s ease;
     }
 
-    .source-tag.is-official {
-      border-color: rgba(56, 189, 248, 0.35);
-      color: #38bdf8;
+    .mini-feature:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+
+    .mini-media { background: var(--surface-2); overflow: hidden; }
+    .mini-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mini-body { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .mini-title { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.3; }
+
+    /* ---------- MAIN CONTENT + SIDEBAR ---------- */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 28px;
+      align-items: start;
     }
 
-    [data-theme="light"] .badge-official, [data-theme="light"] .source-tag.is-official { color: #0369a1; }
-    [data-theme="light"] .badge-games { color: #be123c; }
-    [data-theme="light"] .badge-community { color: #047857; }
-    [data-theme="light"] .badge-industry { color: #b45309; }
-
-    .meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .excerpt {
-      margin: 0;
-      font-size: 14px;
-      color: var(--text-muted);
-    }
-
-    /* ---------- NEWS CARDS ---------- */
     .feed-header {
       display: flex;
       align-items: center;
@@ -397,12 +348,7 @@
       margin-bottom: 16px;
     }
 
-    .feed-header h2 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-    }
+    .feed-header h2 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.3px; }
 
     .news-grid {
       display: grid;
@@ -420,34 +366,13 @@
       transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
-    .card:hover {
-      transform: translateY(-4px);
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow);
-    }
-
-    .card-media {
-      height: 182px;
-      overflow: hidden;
-      cursor: pointer;
-      background: var(--surface-2);
-    }
-
-    .card-body {
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1;
-    }
-
-    .card-title {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-      line-height: 1.3;
-      letter-spacing: -0.2px;
-    }
+    .card:hover { transform: translateY(-4px); border-color: var(--border-strong); box-shadow: var(--shadow); }
+    .card-media { height: 180px; overflow: hidden; cursor: pointer; background: var(--surface-2); }
+    .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
+    .card:hover .card-media img { transform: scale(1.04); }
+    .card-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .card-title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; }
+    .card-title a:hover, .trend-title:hover { color: var(--accent); }
 
     .card-footer {
       margin-top: auto;
@@ -460,7 +385,46 @@
       color: var(--text-muted);
     }
 
-    /* ---------- FALLBACK ARTWORK ---------- */
+    /* ---------- BADGES ---------- */
+    .badges-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .badge-official { background: rgba(0, 162, 255, 0.18); color: #38bdf8; }
+    .badge-games { background: rgba(255, 59, 92, 0.18); color: #ff6b84; }
+    .badge-community { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .badge-industry { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+
+    .source-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .source-tag.is-official { border-color: rgba(0, 162, 255, 0.4); color: #38bdf8; }
+
+    [data-theme="light"] .badge-official, [data-theme="light"] .source-tag.is-official { color: #0369a1; }
+    [data-theme="light"] .badge-games { color: #be123c; }
+    [data-theme="light"] .badge-community { color: #047857; }
+    [data-theme="light"] .badge-industry { color: #b45309; }
+
+    .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+    .excerpt { margin: 0; font-size: 13.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+
+    /* ---------- FALLBACK ART ---------- */
     .fallback-art {
       width: 100%;
       height: 100%;
@@ -468,43 +432,35 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 20px;
+      gap: 6px;
+      padding: 16px;
       color: #ffffff;
       text-align: center;
-      position: relative;
-      overflow: hidden;
     }
 
-    .fallback-official { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%); }
-    .fallback-games { background: linear-gradient(135deg, #3b0764 0%, #9d174d 55%, #e11d48 100%); }
-    .fallback-community { background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #0ea5e9 100%); }
-    .fallback-industry { background: linear-gradient(135deg, #1e1b4b 0%, #78350f 55%, #d97706 100%); }
+    .fallback-official { background: linear-gradient(135deg, #0c1428 0%, #1d4ed8 55%, #00a2ff 100%); }
+    .fallback-games { background: linear-gradient(135deg, #2e0820 0%, #be123c 55%, #ff3b5c 100%); }
+    .fallback-community { background: linear-gradient(135deg, #042f2e 0%, #047857 55%, #10b981 100%); }
+    .fallback-industry { background: linear-gradient(135deg, #1e1b4b 0%, #92400e 55%, #f59e0b 100%); }
 
     .fallback-emblem {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.14);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.28);
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: "Space Grotesk", sans-serif;
       font-weight: 700;
-      font-size: 22px;
+      font-size: 20px;
       transform: rotate(-6deg);
     }
 
-    .fallback-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      opacity: 0.85;
-    }
+    .fallback-label { font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; opacity: 0.9; }
 
-    /* ---------- ARTICLE READER ---------- */
+    /* ---------- ARTICLE READER & COMMENTS ---------- */
     .reader, .comments-panel, .panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -513,26 +469,10 @@
       margin-bottom: 22px;
     }
 
-    .reader-title {
-      margin: 14px 0 12px 0;
-      font-size: 30px;
-      font-weight: 700;
-      line-height: 1.18;
-      letter-spacing: -0.6px;
-    }
-
-    .reader-media {
-      height: 310px;
-      border-radius: 16px;
-      overflow: hidden;
-      margin: 18px 0 22px 0;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-    }
-
+    .reader-title { margin: 14px 0 12px 0; font-size: 30px; font-weight: 700; line-height: 1.18; }
+    .reader-media { height: 300px; border-radius: 16px; overflow: hidden; margin: 18px 0 22px 0; border: 1px solid var(--border); background: var(--surface-2); }
     .reader-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    .reader-text { max-width: 72ch; }
+    .reader-text { max-width: 72ch; overflow-wrap: anywhere; }
     .reader-text p { margin: 0 0 16px 0; font-size: 15.5px; line-height: 1.72; }
 
     .comment-form {
@@ -558,7 +498,7 @@
       outline: none;
     }
 
-    .field:focus { border-color: var(--accent-2); }
+    .field:focus { border-color: var(--accent); }
 
     .comment-row {
       display: flex;
@@ -574,7 +514,7 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      background: linear-gradient(135deg, var(--accent), #6366f1);
       color: #ffffff;
       font-weight: 800;
       display: flex;
@@ -585,51 +525,17 @@
 
     /* ---------- SIDEBAR ---------- */
     .sidebar { display: flex; flex-direction: column; gap: 20px; }
+    .panel-title { margin: 0 0 14px 0; font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; }
 
-    .panel-title {
-      margin: 0 0 14px 0;
-      font-size: 16px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .trend-item {
-      display: flex;
-      gap: 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
-    }
+    .trend-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
     .trend-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .trend-rank { font-family: "Space Grotesk", sans-serif; font-size: 17px; font-weight: 700; color: var(--accent); min-width: 24px; }
+    .trend-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; display: block; margin-bottom: 4px; }
 
-    .trend-rank {
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--accent-2);
-      min-width: 24px;
-    }
-
-    .trend-title {
-      font-size: 13.5px;
-      font-weight: 700;
-      line-height: 1.35;
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    .source-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 7px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 13px;
-    }
+    .source-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
     .source-row:last-child { border-bottom: none; padding-bottom: 0; }
 
-    /* ---------- MODAL ---------- */
+    /* ---------- MODAL & FOOTER ---------- */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -653,17 +559,8 @@
       box-shadow: var(--shadow);
     }
 
-    .error-banner {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 20px;
-      font-size: 13.5px;
-    }
-
     .footer {
-      max-width: 1260px;
+      max-width: 1280px;
       margin: 0 auto 40px auto;
       padding: 22px 24px;
       border-top: 1px solid var(--border);
@@ -676,13 +573,15 @@
       color: var(--text-muted);
     }
 
-    @media (max-width: 980px) {
-      .shell { grid-template-columns: 1fr; }
-      .hero { grid-template-columns: 1fr; }
+    @media (max-width: 1020px) {
+      .bento-top { grid-template-columns: 1fr; }
+      .main-grid { grid-template-columns: 1fr; }
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 680px) {
       .news-grid { grid-template-columns: 1fr; }
+      .mini-feature { grid-template-columns: 110px 1fr; }
+      .menu-links { width: 100%; overflow-x: auto; }
       .search-box { width: 100%; }
       .hero-title { font-size: 22px; }
       .reader-title { font-size: 23px; }
@@ -691,69 +590,52 @@
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="topbar-inner">
+  <!-- BREAKING WIRE -->
+  <div class="wire-strip">
+    <div class="wire-inner">
+      <div class="wire-left">
+        <span class="wire-pill">Live Wire</span>
+        <a class="wire-headline" id="wire-headline" onclick="openLatest()">Loading latest Roblox headlines...</a>
+      </div>
+      <div id="sync-status" style="color: var(--text-muted);">Syncing feeds...</div>
+    </div>
+  </div>
+
+  <!-- IMPROVED TOP MENU -->
+  <header class="navbar">
+    <div class="navbar-inner">
       <a class="brand" onclick="goHome()">
         <span class="brand-mark">B</span>
-        <span class="brand-name">BLOX DAILY <span class="live-pill">Live Wire</span></span>
+        <span class="brand-name">BLOX DAILY</span>
       </a>
 
-      <div class="nav-controls">
+      <nav class="menu-links" id="cat-tabs">
+        <button class="menu-btn active" data-cat="ALL" onclick="selectCategory('ALL')">All News</button>
+        <button class="menu-btn" data-cat="Official" onclick="selectCategory('Official')">Official</button>
+        <button class="menu-btn" data-cat="Games" onclick="selectCategory('Games')">Games</button>
+        <button class="menu-btn" data-cat="Community" onclick="selectCategory('Community')">Community</button>
+        <button class="menu-btn" data-cat="Industry" onclick="selectCategory('Industry')">Industry</button>
+      </nav>
+
+      <div class="nav-right">
         <div class="search-box">
           <span class="search-icon">&#128269;</span>
-          <input type="text" id="search-input" class="search-input" placeholder="Search Roblox news..." oninput="handleSearch(this.value)" />
+          <input type="text" id="search-input" class="search-input" placeholder="Search stories..." oninput="handleSearch(this.value)" />
         </div>
-        <button class="btn" id="sync-btn" onclick="loadNews(true)">&#8635; Sync News</button>
+        <button class="btn" id="sync-btn" onclick="loadNews(true)">&#8635; Sync</button>
         <button class="btn" id="theme-toggle" onclick="toggleTheme()">&#9728; Theme</button>
-        <button class="btn btn-primary" onclick="openModal()">+ Submit Story</button>
+        <button class="btn btn-primary" onclick="openModal()">+ Submit</button>
       </div>
     </div>
   </header>
 
-  <div class="subbar">
-    <div class="cat-tabs" id="cat-tabs">
-      <button class="cat-tab active" data-cat="ALL" onclick="selectCategory('ALL')">All News</button>
-      <button class="cat-tab" data-cat="Official" onclick="selectCategory('Official')">Official Roblox</button>
-      <button class="cat-tab" data-cat="Games" onclick="selectCategory('Games')">Roblox Games</button>
-      <button class="cat-tab" data-cat="Community" onclick="selectCategory('Community')">Community</button>
-      <button class="cat-tab" data-cat="Industry" onclick="selectCategory('Industry')">Industry</button>
-    </div>
-
-    <div class="wire-status">
-      <span class="pulse-dot"></span>
-      <span id="sync-status">Connecting to live Roblox sources...</span>
-    </div>
-  </div>
-
-  <div class="shell">
-    <main id="main-col">
-      <div class="panel">Loading latest Roblox news across Official, Games, Community &amp; Industry feeds...</div>
-    </main>
-
-    <aside class="sidebar">
-      <section class="panel">
-        <h3 class="panel-title"><span>&#128293; Trending Stories</span></h3>
-        <div id="trending-list">Loading...</div>
-      </section>
-
-      <section class="panel">
-        <h3 class="panel-title"><span>&#128225; Live News Sources</span></h3>
-        <div id="sources-list" style="color: var(--text-muted); font-size: 13px;">Checking sources...</div>
-      </section>
-
-      <section class="panel">
-        <h3 class="panel-title"><span>Share a Roblox Story</span></h3>
-        <p style="margin: 0 0 12px 0; font-size: 13px; color: var(--text-muted);">
-          Covering a game update, creator milestone, or community event? Publish it straight to the BLOX DAILY feed.
-        </p>
-        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="openModal()">+ Submit Community Story</button>
-      </section>
-    </aside>
-  </div>
+  <main class="shell" id="app-root">
+    <div class="panel">Loading BLOX DAILY newsroom...</div>
+  </main>
 
   <footer class="footer">
-    <div><strong>BLOX DAILY</strong> &bull; Independent Roblox Gaming, Creator &amp; Industry Publication.</div>
-    <div>Official announcements are clearly labeled and linked to their original source.</div>
+    <div><strong>BLOX DAILY</strong> &bull; Roblox Gaming, Creator &amp; Industry News.</div>
+    <div>Official Roblox announcements are clearly labeled and linked to their original source.</div>
   </footer>
 
   <!-- SUBMIT STORY MODAL -->
@@ -786,7 +668,7 @@
   </div>
 
   <script>
-    const THEME_KEY = "blox_daily_theme_v2";
+    const THEME_KEY = "blox_daily_theme_v3";
 
     let state = {
       articles: [],
@@ -882,9 +764,13 @@
       } finally {
         state.loadingFeed = false;
         btn.disabled = false;
-        btn.innerHTML = "&#8635; Sync News";
+        btn.innerHTML = "&#8635; Sync";
         render();
       }
+    }
+
+    function openLatest() {
+      if (state.articles.length > 0) openArticle(state.articles[0].id);
     }
 
     async function openArticle(id) {
@@ -1032,150 +918,12 @@
       });
     }
 
-    function renderMain() {
-      const main = document.getElementById("main-col");
-
-      if (state.backendError) {
-        main.innerHTML = `<div class="error-banner"><strong>Backend Notice:</strong> ${escapeHtml(state.backendError)}</div>`;
-        return;
-      }
-
-      if (state.loadingFeed && state.articles.length === 0) {
-        main.innerHTML = `<div class="panel">Loading live Roblox news...</div>`;
-        return;
-      }
-
-      if (state.activeArticle) {
-        const a = state.activeArticle;
-        main.innerHTML = `
-          <article class="reader">
-            <button class="btn" onclick="state.activeArticle = null; render();">&larr; Back to All News</button>
-            <h1 class="reader-title">${escapeHtml(a.title)}</h1>
-            <div class="badges-row" style="margin-bottom: 10px;">
-              <span class="badge ${getCategoryBadge(a.category)}">${escapeHtml(a.category)}</span>
-              ${getSourceBadge(a)}
-              <span class="meta">By <strong>${escapeHtml(a.author)}</strong> &bull; ${escapeHtml(a.source || "BLOX DAILY")} &bull; ${formatDate(a.publishedAt)}</span>
-            </div>
-
-            <div class="reader-media">${renderMedia(a)}</div>
-
-            <div class="reader-text">
-              ${(a.content || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("")}
-            </div>
-
-            ${a.sourceUrl ? `
-              <div style="margin-top: 20px;">
-                <a href="${escapeHtml(a.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                  Open Original Source (${escapeHtml(a.source)}) &nearr;
-                </a>
-              </div>
-            ` : ""}
-          </article>
-
-          <section class="comments-panel">
-            <h3 style="margin: 0 0 14px 0; font-size: 18px;">Shared Comments (${state.activeComments.length})</h3>
-            <form class="comment-form" onsubmit="handleComment(event, '${escapeHtml(a.id)}')">
-              <input type="text" id="c-author" class="field" placeholder="Your Roblox username" maxlength="40" required />
-              <textarea id="c-text" rows="3" class="field" placeholder="Join the discussion (visible to all visitors)..." maxlength="2000" required></textarea>
-              <div style="display: flex; justify-content: flex-end;">
-                <button type="submit" id="c-submit-btn" class="btn btn-primary">Post Comment</button>
-              </div>
-            </form>
-
-            ${state.activeComments.length === 0
-              ? `<p style="color: var(--text-muted); margin: 0;">No comments yet. Be the first to share your thoughts!</p>`
-              : state.activeComments.map((c) => `
-                <div class="comment-row">
-                  <div class="avatar">${escapeHtml((c.author || "B").charAt(0).toUpperCase())}</div>
-                  <div>
-                    <div style="font-size: 12px; margin-bottom: 3px;">
-                      <strong>${escapeHtml(c.author)}</strong>
-                      <span style="color: var(--text-muted);"> &bull; ${formatDate(c.createdAt)}</span>
-                    </div>
-                    <div style="font-size: 13.5px;">${escapeHtml(c.text)}</div>
-                  </div>
-                </div>
-              `).join("")
-            }
-          </section>
-        `;
-        return;
-      }
-
-      const filtered = getFiltered();
-      const showHero = state.category === "ALL" && !state.search.trim() && filtered.length > 0;
-      const hero = showHero ? (filtered.find((x) => x.imageUrl) || filtered[0]) : null;
-      const list = hero ? filtered.filter((x) => x.id !== hero.id) : filtered;
-
-      let html = "";
-      if (hero) {
-        html += `
-          <section class="hero">
-            <div class="hero-media" onclick="openArticle('${escapeHtml(hero.id)}')">${renderMedia(hero)}</div>
-            <div class="hero-content">
-              <div>
-                <div class="badges-row">
-                  <span class="badge ${getCategoryBadge(hero.category)}">${escapeHtml(hero.category)}</span>
-                  ${getSourceBadge(hero)}
-                </div>
-                <h1 class="hero-title"><a onclick="openArticle('${escapeHtml(hero.id)}')">${escapeHtml(hero.title)}</a></h1>
-                <p class="excerpt">${escapeHtml(hero.summary)}</p>
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <div class="meta">
-                  <span>${escapeHtml(hero.source)}</span>
-                  <span>&bull;</span>
-                  <span>${formatDate(hero.publishedAt)}</span>
-                </div>
-                <button class="btn btn-primary" onclick="openArticle('${escapeHtml(hero.id)}')">Read Story &rarr;</button>
-              </div>
-            </div>
-          </section>
-        `;
-      }
-
-      const heading = state.search.trim()
-        ? `Search: "${escapeHtml(state.search.trim())}"`
-        : (state.category === "ALL" ? "Latest Roblox News Feed" : `${escapeHtml(state.category)} News`);
-
-      html += `
-        <div class="feed-header">
-          <h2>${heading}</h2>
-          <span style="font-size: 12.5px; color: var(--text-muted);">${list.length} stories</span>
-        </div>
-        ${list.length === 0
-          ? `<div class="panel">No stories matched your filter. <a style="color: var(--accent-2); font-weight: 700;" onclick="goHome()">Reset filters</a></div>`
-          : `<div class="news-grid">
-              ${list.map((a) => `
-                <article class="card">
-                  <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
-                  <div class="card-body">
-                    <div class="badges-row">
-                      <span class="badge ${getCategoryBadge(a.category)}">${escapeHtml(a.category)}</span>
-                      ${getSourceBadge(a)}
-                    </div>
-                    <h3 class="card-title"><a onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a></h3>
-                    <p class="excerpt" style="font-size: 13px;">${escapeHtml(a.summary)}</p>
-                    <div class="card-footer">
-                      <span>${escapeHtml(a.source)} &bull; ${formatDate(a.publishedAt)}</span>
-                      ${a.sourceUrl ? `<a href="${escapeHtml(a.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-2); font-weight: 600;">Source &nearr;</a>` : `<span>${a.commentCount || 0} comments</span>`}
-                    </div>
-                  </div>
-                </article>
-              `).join("")}
-            </div>`
-        }
-      `;
-
-      main.innerHTML = html;
-    }
-
-    function renderSidebar() {
+    function renderSidebarHtml() {
       const sorted = [...state.articles]
         .sort((a, b) => ((b.views || 0) + (b.commentCount || 0) * 60) - ((a.views || 0) + (a.commentCount || 0) * 60))
         .slice(0, 5);
 
-      document.getElementById("trending-list").innerHTML = sorted.length
+      const trendingHtml = sorted.length
         ? sorted.map((a, i) => `
           <div class="trend-item">
             <span class="trend-rank">0${i + 1}</span>
@@ -1187,7 +935,7 @@
         `).join("")
         : `<span style="color: var(--text-muted); font-size: 13px;">No trending stories yet.</span>`;
 
-      document.getElementById("sources-list").innerHTML = state.sourcesStatus.length
+      const sourcesHtml = state.sourcesStatus.length
         ? state.sourcesStatus.map((s) => `
           <div class="source-row">
             <span>${escapeHtml(s.name)}</span>
@@ -1195,24 +943,214 @@
           </div>
         `).join("")
         : "Checking feeds...";
-    }
 
-    function renderStatus() {
-      document.querySelectorAll("#cat-tabs .cat-tab").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.cat === state.category && !state.activeArticle);
-      });
-      const el = document.getElementById("sync-status");
-      if (state.backendError) {
-        el.textContent = "Feed unavailable";
-      } else if (state.fetchedAt) {
-        el.textContent = `Live feed synced ${new Date(state.fetchedAt).toLocaleTimeString()}`;
-      }
+      return `
+        <aside class="sidebar">
+          <section class="panel">
+            <h3 class="panel-title"><span>&#128293; Trending Stories</span></h3>
+            <div>${trendingHtml}</div>
+          </section>
+
+          <section class="panel">
+            <h3 class="panel-title"><span>&#128225; Live News Sources</span></h3>
+            <div>${sourcesHtml}</div>
+          </section>
+
+          <section class="panel">
+            <h3 class="panel-title"><span>Got a Roblox Scoop?</span></h3>
+            <p style="margin: 0 0 12px 0; font-size: 13px; color: var(--text-muted);">
+              Share a game update, creator milestone, or community story directly to the front page.
+            </p>
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="openModal()">+ Submit Story</button>
+          </section>
+        </aside>
+      `;
     }
 
     function render() {
-      renderStatus();
-      renderMain();
-      renderSidebar();
+      document.querySelectorAll("#cat-tabs .menu-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.cat === state.category && !state.activeArticle);
+      });
+
+      const wireEl = document.getElementById("wire-headline");
+      const statusEl = document.getElementById("sync-status");
+
+      if (state.articles[0]) {
+        wireEl.textContent = `${state.articles[0].title} (${state.articles[0].source})`;
+      }
+      if (state.backendError) {
+        statusEl.textContent = "Feed unavailable";
+      } else if (state.fetchedAt) {
+        statusEl.textContent = `Synced ${new Date(state.fetchedAt).toLocaleTimeString()}`;
+      }
+
+      const root = document.getElementById("app-root");
+
+      if (state.backendError) {
+        root.innerHTML = `<div class="panel" style="border-color: rgba(239,68,68,0.5);"><strong>Backend Notice:</strong> ${escapeHtml(state.backendError)}</div>`;
+        return;
+      }
+
+      if (state.loadingFeed && state.articles.length === 0) {
+        root.innerHTML = `<div class="panel">Loading latest Roblox newsroom...</div>`;
+        return;
+      }
+
+      // READER VIEW
+      if (state.activeArticle) {
+        const a = state.activeArticle;
+        root.innerHTML = `
+          <div class="main-grid">
+            <div>
+              <article class="reader">
+                <button class="btn" onclick="state.activeArticle = null; render();">&larr; Back to All News</button>
+                <h1 class="reader-title">${escapeHtml(a.title)}</h1>
+                <div class="badges-row" style="margin-bottom: 10px;">
+                  <span class="badge ${getCategoryBadge(a.category)}">${escapeHtml(a.category)}</span>
+                  ${getSourceBadge(a)}
+                  <span class="meta">By <strong>${escapeHtml(a.author)}</strong> &bull; ${escapeHtml(a.source || "BLOX DAILY")} &bull; ${formatDate(a.publishedAt)}</span>
+                </div>
+                <div class="reader-media">${renderMedia(a)}</div>
+                <div class="reader-text">
+                  ${(a.content || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("")}
+                </div>
+                ${a.sourceUrl ? `
+                  <div style="margin-top: 20px;">
+                    <a href="${escapeHtml(a.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                      Open Original Source (${escapeHtml(a.source)}) &nearr;
+                    </a>
+                  </div>
+                ` : ""}
+              </article>
+
+              <section class="comments-panel">
+                <h3 style="margin: 0 0 14px 0; font-size: 18px;">Shared Comments (${state.activeComments.length})</h3>
+                <form class="comment-form" onsubmit="handleComment(event, '${escapeHtml(a.id)}')">
+                  <input type="text" id="c-author" class="field" placeholder="Your Roblox username" maxlength="40" required />
+                  <textarea id="c-text" rows="3" class="field" placeholder="Join the discussion (visible to everyone)..." maxlength="2000" required></textarea>
+                  <div style="display: flex; justify-content: flex-end;">
+                    <button type="submit" id="c-submit-btn" class="btn btn-primary">Post Comment</button>
+                  </div>
+                </form>
+
+                ${state.activeComments.length === 0
+                  ? `<p style="color: var(--text-muted); margin: 0;">No comments yet. Be the first to reply!</p>`
+                  : state.activeComments.map((c) => `
+                    <div class="comment-row">
+                      <div class="avatar">${escapeHtml((c.author || "B").charAt(0).toUpperCase())}</div>
+                      <div>
+                        <div style="font-size: 12px; margin-bottom: 3px;">
+                          <strong>${escapeHtml(c.author)}</strong>
+                          <span style="color: var(--text-muted);"> &bull; ${formatDate(c.createdAt)}</span>
+                        </div>
+                        <div style="font-size: 13.5px;">${escapeHtml(c.text)}</div>
+                      </div>
+                    </div>
+                  `).join("")
+                }
+              </section>
+            </div>
+            ${renderSidebarHtml()}
+          </div>
+        `;
+        return;
+      }
+
+      // HOME / FEED VIEW
+      const filtered = getFiltered();
+      const showBento = state.category === "ALL" && !state.search.trim() && filtered.length >= 3;
+
+      let bentoHtml = "";
+      let list = filtered;
+
+      if (showBento) {
+        const hero = filtered.find((x) => x.imageUrl) || filtered[0];
+        const remainingForSide = filtered.filter((x) => x.id !== hero.id);
+        const sideOne = remainingForSide[0];
+        const sideTwo = remainingForSide[1];
+        const usedIds = new Set([hero.id, sideOne.id, sideTwo.id]);
+        list = filtered.filter((x) => !usedIds.has(x.id));
+
+        bentoHtml = `
+          <section class="bento-top">
+            <article class="hero-spotlight" onclick="openArticle('${escapeHtml(hero.id)}')">
+              <div class="hero-bg">${renderMedia(hero)}</div>
+              <div class="hero-overlay">
+                <div class="badges-row">
+                  <span class="badge ${getCategoryBadge(hero.category)}">${escapeHtml(hero.category)}</span>
+                  ${getSourceBadge(hero)}
+                </div>
+                <h1 class="hero-title">${escapeHtml(hero.title)}</h1>
+                <p style="margin: 0 0 12px 0; font-size: 14px; color: rgba(255,255,255,0.82);">${escapeHtml(hero.summary)}</p>
+                <div class="meta" style="color: rgba(255,255,255,0.72);">
+                  <span>${escapeHtml(hero.source)}</span>
+                  <span>&bull;</span>
+                  <span>${formatDate(hero.publishedAt)}</span>
+                  <span>&bull;</span>
+                  <span>${hero.commentCount || 0} comments</span>
+                </div>
+              </div>
+            </article>
+
+            <div class="bento-side">
+              ${[sideOne, sideTwo].map((s) => `
+                <article class="mini-feature" onclick="openArticle('${escapeHtml(s.id)}')">
+                  <div class="mini-media">${renderMedia(s)}</div>
+                  <div class="mini-body">
+                    <div>
+                      <div class="badges-row" style="margin-bottom: 6px;">
+                        <span class="badge ${getCategoryBadge(s.category)}">${escapeHtml(s.category)}</span>
+                        ${getSourceBadge(s)}
+                      </div>
+                      <h3 class="mini-title">${escapeHtml(s.title)}</h3>
+                    </div>
+                    <div class="meta">${escapeHtml(s.source)} &bull; ${formatDate(s.publishedAt)}</div>
+                  </div>
+                </article>
+              `).join("")}
+            </div>
+          </section>
+        `;
+      }
+
+      const heading = state.search.trim()
+        ? `Search: "${escapeHtml(state.search.trim())}"`
+        : (state.category === "ALL" ? "All Roblox News" : `${escapeHtml(state.category)} News`);
+
+      root.innerHTML = `
+        ${bentoHtml}
+        <div class="main-grid">
+          <div>
+            <div class="feed-header">
+              <h2>${heading}</h2>
+              <span style="font-size: 12.5px; color: var(--text-muted);">${list.length} stories</span>
+            </div>
+            ${list.length === 0
+              ? `<div class="panel">No stories matched your filter. <a style="color: var(--accent); font-weight: 700;" onclick="goHome()">Reset filters</a></div>`
+              : `<div class="news-grid">
+                  ${list.map((a) => `
+                    <article class="card">
+                      <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
+                      <div class="card-body">
+                        <div class="badges-row">
+                          <span class="badge ${getCategoryBadge(a.category)}">${escapeHtml(a.category)}</span>
+                          ${getSourceBadge(a)}
+                        </div>
+                        <h3 class="card-title"><a onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a></h3>
+                        <p class="excerpt">${escapeHtml(a.summary)}</p>
+                        <div class="card-footer">
+                          <span>${escapeHtml(a.source)} &bull; ${formatDate(a.publishedAt)}</span>
+                          ${a.sourceUrl ? `<a href="${escapeHtml(a.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 600;">Source &nearr;</a>` : `<span>${a.commentCount || 0} comments</span>`}
+                        </div>
+                      </div>
+                    </article>
+                  `).join("")}
+                </div>`
+            }
+          </div>
+          ${renderSidebarHtml()}
+        </div>
+      `;
     }
 
     applyTheme(localStorage.getItem(THEME_KEY) || "dark");
