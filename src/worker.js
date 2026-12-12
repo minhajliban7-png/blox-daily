@@ -7,7 +7,7 @@ const corsHeaders = {
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
-const META_CACHE_KEY = "sync-meta-v2";
+const META_CACHE_KEY = "sync-meta-v3";
 const ALLOWED_CATEGORIES = new Set(["Official", "Games", "Community", "Industry"]);
 
 const BLOCKED_WORDS = [
@@ -25,7 +25,10 @@ const BLOCKED_PHRASES = [
   "bit.ly/"
 ];
 
-const ROBLOX_TOPIC_REGEX = /\b(roblox|robux|blox|obby|brookhaven|adopt me|dress to impress|dti|blox fruits|doors|dandy'?s world|mm2|murder mystery|piggy|royale high|pet simulator|jailbreak|natural disaster|tower of hell|grow a garden|admin|robloxian)\b/i;
+// Must mention Roblox + an actual news/platform/event keyword (not just gameplay)
+const ROBLOX_ENTITY_REGEX = /\b(roblox|robux|devforum|rdc|david baszucki)\b/i;
+const NEWS_SIGNAL_REGEX = /\b(news|update|updates|announcement|announced|breaking|just|changed|change|removed|remove|added|add|banned|ban|deleted|shutdown|shutting down|drama|situation|controversy|leak|leaked|policy|safety|age check|ai|hack|hacked|outage|down|official|feature|lawsuit|sued|ceo|statement|warning|scam|slop|event|the hunt|egg hunt|fixing|ruined|mistake)\b/i;
+const GAMEPLAY_ONLY_REGEX = /\b(roleplay|funny moments|24 hours|100 days|trolling|hide and seek|try not to laugh|let'?s play)\b/i;
 
 function reply(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -284,7 +287,7 @@ async function fetchRobloxBlog() {
   return items;
 }
 
-// 3. YouTube Creator & Official Channel Atom Feeds (up to 10 Roblox-only videos per creator)
+// 3. YouTube Creator News Filter (ONLY actual Roblox news videos, never random gameplay)
 async function resolveYouTubeChannelId(db, handleOrId) {
   if (/^UC[\w-]{20,}$/.test(handleOrId)) return handleOrId;
 
@@ -317,13 +320,16 @@ async function resolveYouTubeChannelId(db, handleOrId) {
   return match[1];
 }
 
-function isRobloxVideo(title, descLines) {
-  // Check title and top 250 chars of description (avoids matching social-link footers on non-Roblox videos)
-  const topDesc = descLines.join(" ").slice(0, 250);
-  return ROBLOX_TOPIC_REGEX.test(title) || ROBLOX_TOPIC_REGEX.test(topDesc);
+function isRobloxNewsVideo(title, descLines) {
+  const topDesc = descLines.join(" ").slice(0, 220);
+  const combined = `${title} ${topDesc}`;
+  if (GAMEPLAY_ONLY_REGEX.test(title) && !/\b(news|update|announcement)\b/i.test(title)) {
+    return false;
+  }
+  return ROBLOX_ENTITY_REGEX.test(combined) && NEWS_SIGNAL_REGEX.test(combined);
 }
 
-async function fetchYouTubeFeed(db, handleOrId, label, category, robloxOnly = true) {
+async function fetchYouTubeFeed(db, handleOrId, label, category, newsFilter = true) {
   const channelId = await resolveYouTubeChannelId(db, handleOrId);
   if (!channelId) throw new Error(`Could not resolve ${label}`);
 
@@ -360,11 +366,11 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, robloxOnly = tr
       .slice(0, 8);
 
     if (!title || !link || !isWithinSixMonths(publishedAt)) continue;
-    if (robloxOnly && !isRobloxVideo(title, descLines)) continue;
+    if (newsFilter && !isRobloxNewsVideo(title, descLines)) continue;
 
     const summary = descLines[0]
       ? descLines[0].slice(0, 210)
-      : `New Roblox video from ${author} on YouTube.`;
+      : `Roblox news video by ${author} on YouTube.`;
 
     items.push({
       id: `yt-${videoId || hashString(link)}`,
@@ -375,8 +381,8 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, robloxOnly = tr
       author,
       summary,
       content: descLines.length
-        ? [...descLines, `Watch the full video by ${author} on YouTube using the link below.`]
-        : [`New Roblox upload from ${author}. Click below to watch on YouTube.`],
+        ? [...descLines, `Watch the full news report by ${author} on YouTube using the link below.`]
+        : [`Roblox news upload from ${author}. Click below to watch on YouTube.`],
       source: `${author} (YouTube)`,
       sourceUrl: link,
       publishedAt,
@@ -467,12 +473,17 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     return JSON.parse(metaRow.payload_json);
   }
 
+  // First time v3 runs, clear old unfiltered gameplay YouTube entries
+  if (!metaRow) {
+    await db.prepare("DELETE FROM news_articles WHERE id LIKE 'yt-%'").run();
+  }
+
   const results = await Promise.allSettled([
     fetchDevForumFeed("https://devforum.roblox.com/c/updates/announcements/36.json", "Roblox Announcements", "Official"),
     fetchDevForumFeed("https://devforum.roblox.com/c/updates.json", "Roblox Platform Updates", "Official"),
     fetchRobloxBlog(),
-    fetchYouTubeFeed(db, "@flamingo", "Flamingo", "Community", true),
     fetchYouTubeFeed(db, "UCxsk7hqE_CwZWGEJEkGanbA", "KreekCraft", "Community", true),
+    fetchYouTubeFeed(db, "@flamingo", "Flamingo", "Community", true),
     fetchYouTubeFeed(db, "UChd1FPXykD4pust3ljzq6hQ", "Thinknoodles", "Community", true),
     fetchYouTubeFeed(db, "@ItsFunneh", "ItsFunneh", "Community", true),
     fetchYouTubeFeed(db, "@InquisitorMaster", "InquisitorMaster", "Community", true),
@@ -486,12 +497,12 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     "Official Announcements",
     "Platform Updates",
     "Official Roblox Blog",
-    "Flamingo (YouTube)",
-    "KreekCraft (YouTube)",
-    "Thinknoodles (YouTube)",
-    "ItsFunneh (YouTube)",
-    "InquisitorMaster (YouTube)",
-    "Roblox Official (YouTube)",
+    "KreekCraft News (YT)",
+    "Flamingo News (YT)",
+    "Thinknoodles News (YT)",
+    "ItsFunneh News (YT)",
+    "InquisitorMaster News (YT)",
+    "Roblox Official (YT)",
     "Roblox Games Press",
     "Creator & Community Press",
     "Industry & Business Press"
@@ -548,7 +559,7 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     await db.batch(stmts);
   }
 
-  // Delete anything older than 6 months (180 days)
+  // Automatically delete anything older than 6 months (180 days)
   const cutoffIso = new Date(Date.now() - SIX_MONTHS_MS).toISOString();
   await db.batch([
     db.prepare("DELETE FROM news_articles WHERE published_at < ?").bind(cutoffIso),
