@@ -6,6 +6,7 @@ const corsHeaders = {
 };
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_KEY = "roblox-platform-v5";
 const ALLOWED_CATEGORIES = new Set(["Official", "Games", "Community", "Industry"]);
 
 const BLOCKED_WORDS = [
@@ -100,7 +101,8 @@ function decodeEntities(str) {
 }
 
 function stripTags(html) {
-  return decodeEntities(String(html || "").replace(/<[^>]+>/g, " "))
+  const decoded = decodeEntities(html);
+  return decodeEntities(decoded.replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -162,7 +164,7 @@ function getRobloxImage(topic) {
 
 function classifyHeadline(title, defaultCategory) {
   const lower = String(title || "").toLowerCase();
-  if (/(earnings|stock|rblx|acquisition|acquires|partnership|partner|revenue|investor|ceo|ipo|valuation|studio raises|business)/.test(lower)) {
+  if (/(earnings|stock|rblx|acquisition|acquires|partnership|partner|revenue|investor|ceo|ipo|valuation|studio raises|business|brand integration)/.test(lower)) {
     return "Industry";
   }
   if (/(creator|community|youtuber|streamer|devforum|ugc|developer awards|innovation awards|contest)/.test(lower)) {
@@ -249,7 +251,7 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
     const pubDate = stripTags(getTag("pubDate"));
     const publisher = stripTags(getTag("source")) || fallbackSource;
     const rawDesc = getTag("description");
-    const desc = stripTags(rawDesc);
+    const cleanDesc = stripTags(rawDesc);
 
     if (publisher && title.endsWith(` - ${publisher}`)) {
       title = title.slice(0, -(` - ${publisher}`).length).trim();
@@ -257,8 +259,18 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
     if (!title || !/^https?:\/\//i.test(link)) continue;
 
     const category = classifyHeadline(title, defaultCategory);
-    const imgMatch = rawDesc.match(/<img[^>]+src=["']([^"']+)["']/i);
+    const decodedDesc = decodeEntities(rawDesc);
+    const imgMatch = decodedDesc.match(/<img[^>]+src=["']([^"']+)["']/i);
     const imageUrl = imgMatch && /^https:\/\//i.test(imgMatch[1]) ? imgMatch[1] : null;
+
+    const isJustTitle =
+      !cleanDesc ||
+      cleanDesc.length < 35 ||
+      cleanDesc.toLowerCase().includes(title.toLowerCase().slice(0, 24));
+
+    const summaryText = isJustTitle
+      ? `Independent Roblox reporting from ${publisher}. Open the original source to read the complete story.`
+      : cleanDesc.slice(0, 200);
 
     items.push({
       id: `press-${hashString(link)}`,
@@ -267,12 +279,10 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
       category,
       sourceType: "reporting",
       author: publisher,
-      summary: desc && desc.length > 35 && !desc.toLowerCase().startsWith(title.toLowerCase().slice(0, 20))
-        ? desc.slice(0, 200)
-        : `Independent coverage from ${publisher}. Open the original source to read the full report.`,
+      summary: summaryText,
       content: [
-        desc && desc.length > 25 ? desc : `Independent Roblox coverage reported by ${publisher}.`,
-        `Source: ${publisher}. Click "Open Original Source" below to read the complete article on the publisher's website.`
+        summaryText,
+        `Published by ${publisher}. Click "Open Original Source" below to view the full article on ${publisher}'s website.`
       ],
       source: publisher,
       sourceUrl: link,
@@ -289,7 +299,7 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
 async function getAllExternalNews(db, forceRefresh = false) {
   const cached = await db
     .prepare("SELECT payload_json, fetched_at FROM news_cache WHERE cache_key = ?")
-    .bind("roblox-platform-v4")
+    .bind(CACHE_KEY)
     .first();
 
   if (!forceRefresh && cached && Date.now() - cached.fetched_at < CACHE_TTL_MS) {
@@ -351,7 +361,7 @@ async function getAllExternalNews(db, forceRefresh = false) {
         payload_json = excluded.payload_json,
         fetched_at = excluded.fetched_at
     `)
-    .bind("roblox-platform-v4", JSON.stringify(payload), payload.fetchedAt)
+    .bind(CACHE_KEY, JSON.stringify(payload), payload.fetchedAt)
     .run();
 
   return payload;
@@ -483,7 +493,7 @@ export default {
         if (id.startsWith("press-")) {
           const cached = await env.DB
             .prepare("SELECT payload_json FROM news_cache WHERE cache_key = ?")
-            .bind("roblox-platform-v4")
+            .bind(CACHE_KEY)
             .first();
           const found = cached ? JSON.parse(cached.payload_json).articles?.find((a) => a.id === id) : null;
           if (!found) return reply({ error: "Article not found" }, 404);
