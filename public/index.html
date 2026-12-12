@@ -3,128 +3,165 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLOX DAILY — Live Roblox News &amp; Shared Community</title>
+  <title>BLOX DAILY — Roblox Gaming, Creator &amp; Industry News</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0e14;
-      --surface: #131822;
-      --surface-2: #1a2130;
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f1f5f9;
+      --bg: #07090f;
+      --bg-glow: radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.16), transparent 45%),
+                 radial-gradient(circle at 88% 10%, rgba(14, 165, 233, 0.12), transparent 40%);
+      --surface: #0e131d;
+      --surface-2: #151c2b;
+      --surface-3: #1c2538;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.45);
+      --text: #f8fafc;
       --text-muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --header-bg: rgba(11, 14, 20, 0.84);
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --accent: #2563eb;
+      --accent-2: #0ea5e9;
+      --header-bg: rgba(7, 9, 15, 0.85);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
 
     [data-theme="light"] {
-      --bg: #f4f6fa;
+      --bg: #f4f7fb;
+      --bg-glow: radial-gradient(circle at 15% 0%, rgba(37, 99, 235, 0.08), transparent 45%);
       --surface: #ffffff;
-      --surface-2: #eef2f7;
+      --surface-2: #f1f5f9;
+      --surface-3: #e2e8f0;
       --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(37, 99, 235, 0.4);
       --text: #0f172a;
-      --text-muted: #64748b;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
+      --text-muted: #475569;
+      --accent: #1d4ed8;
+      --accent-2: #0284c7;
       --header-bg: rgba(255, 255, 255, 0.88);
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background-color: var(--bg);
+      background-image: var(--bg-glow);
+      background-attachment: fixed;
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.58;
+    }
+
+    h1, h2, h3, .brand-name {
+      font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
     }
 
     a { color: inherit; text-decoration: none; cursor: pointer; }
 
-    .navbar {
+    /* ---------- HEADER ---------- */
+    .topbar {
       position: sticky;
       top: 0;
       z-index: 100;
       background: var(--header-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
     }
 
-    .navbar-inner {
-      max-width: 1200px;
+    .topbar-inner {
+      max-width: 1260px;
       margin: 0 auto;
-      padding: 12px 20px;
+      padding: 13px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
       flex-wrap: wrap;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 19px;
-      letter-spacing: -0.4px;
+      gap: 12px;
     }
 
-    .brand-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       display: flex;
       align-items: center;
       justify-content: center;
       color: #ffffff;
-      font-weight: 900;
-      font-size: 16px;
+      font-weight: 800;
+      font-size: 18px;
       transform: rotate(-6deg);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.4);
     }
 
-    .brand-tag {
-      font-size: 11px;
+    .brand-name {
+      font-size: 21px;
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.18);
-      color: #34d399;
-    }
-
-    [data-theme="light"] .brand-tag { color: #047857; }
-
-    .nav-actions {
+      letter-spacing: -0.6px;
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+
+    .live-pill {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    [data-theme="light"] .live-pill { color: #047857; }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       flex: 1;
       justify-content: flex-end;
       flex-wrap: wrap;
     }
 
-    .search-wrap { position: relative; width: 230px; max-width: 100%; }
+    .search-box {
+      position: relative;
+      width: 250px;
+      max-width: 100%;
+    }
 
     .search-input {
       width: 100%;
-      padding: 8px 12px 8px 34px;
-      border-radius: 10px;
+      padding: 9px 14px 9px 36px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
+      font-family: inherit;
       font-size: 13px;
       outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .search-input:focus { border-color: var(--accent); }
+    .search-input:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
+    }
 
     .search-icon {
       position: absolute;
-      left: 11px;
+      left: 12px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--text-muted);
@@ -136,31 +173,42 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 14px;
-      border-radius: 10px;
+      padding: 9px 15px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
+      font-family: inherit;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
 
-    .btn:hover { border-color: var(--accent); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
       color: #ffffff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
     }
 
-    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      border-color: transparent;
+    }
 
+    /* ---------- CATEGORY BAR & TICKER ---------- */
     .subbar {
-      max-width: 1200px;
+      max-width: 1260px;
       margin: 18px auto 0 auto;
-      padding: 0 20px;
+      padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -168,30 +216,38 @@
       flex-wrap: wrap;
     }
 
-    .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cat-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
-    .pill {
-      padding: 6px 14px;
+    .cat-tab {
+      padding: 7px 15px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-muted);
+      font-family: inherit;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
 
-    .pill.active {
+    .cat-tab:hover { color: var(--text); border-color: var(--border-strong); }
+
+    .cat-tab.active {
       background: var(--accent);
       border-color: var(--accent);
       color: #ffffff;
     }
 
-    .live-ticker {
+    .wire-status {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -207,68 +263,118 @@
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
     }
 
-    .container {
-      max-width: 1200px;
-      margin: 18px auto 48px auto;
-      padding: 0 20px;
+    /* ---------- MAIN GRID ---------- */
+    .shell {
+      max-width: 1260px;
+      margin: 22px auto 60px auto;
+      padding: 0 24px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 320px;
-      gap: 24px;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 28px;
       align-items: start;
     }
 
-    .hero-card {
+    /* ---------- FEATURED SPOTLIGHT ---------- */
+    .hero {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: 22px;
       overflow: hidden;
       display: grid;
-      grid-template-columns: 1.05fr 1fr;
+      grid-template-columns: 1.15fr 1fr;
       box-shadow: var(--shadow);
-      margin-bottom: 24px;
+      margin-bottom: 28px;
+      transition: border-color 0.2s ease;
     }
 
-    .hero-art {
-      min-height: 250px;
-      max-height: 320px;
-      cursor: pointer;
+    .hero:hover { border-color: var(--border-strong); }
+
+    .hero-media {
+      min-height: 290px;
+      max-height: 360px;
       overflow: hidden;
+      cursor: pointer;
       background: var(--surface-2);
     }
 
-    .hero-body {
-      padding: 24px;
+    .hero-media img, .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .hero:hover .hero-media img, .card:hover .card-media img {
+      transform: scale(1.04);
+    }
+
+    .hero-content {
+      padding: 28px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
+    }
+
+    .hero-title {
+      margin: 10px 0 12px 0;
+      font-size: 27px;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-title a:hover, .card-title a:hover, .trend-title:hover {
+      color: var(--accent-2);
+    }
+
+    /* ---------- BADGES ---------- */
+    .badges-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .badge {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       padding: 3px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
+      letter-spacing: 0.4px;
       text-transform: uppercase;
     }
 
-    .badge-ai { background: rgba(139, 92, 246, 0.18); color: #a78bfa; }
-    .badge-studio { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
-    .badge-games { background: rgba(236, 72, 153, 0.18); color: #f472b6; }
-    .badge-platform { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-    .badge-community { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge-official { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+    .badge-games { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
+    .badge-community { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .badge-industry { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
 
-    [data-theme="light"] .badge-ai { color: #6d28d9; }
-    [data-theme="light"] .badge-studio { color: #1d4ed8; }
-    [data-theme="light"] .badge-games { color: #be185d; }
-    [data-theme="light"] .badge-platform { color: #047857; }
-    [data-theme="light"] .badge-community { color: #b45309; }
+    .source-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
 
-    .hero-title { margin: 8px 0 10px 0; font-size: 23px; font-weight: 800; line-height: 1.24; }
-    .hero-title a:hover, .card-title a:hover, .trending-link:hover { color: var(--accent); }
+    .source-tag.is-official {
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+    }
 
-    .meta-row {
+    [data-theme="light"] .badge-official, [data-theme="light"] .source-tag.is-official { color: #0369a1; }
+    [data-theme="light"] .badge-games { color: #be123c; }
+    [data-theme="light"] .badge-community { color: #047857; }
+    [data-theme="light"] .badge-industry { color: #b45309; }
+
+    .meta {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -277,143 +383,199 @@
       color: var(--text-muted);
     }
 
-    .summary { margin: 0; color: var(--text-muted); font-size: 14px; }
+    .excerpt {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
 
-    .section-head {
+    /* ---------- NEWS CARDS ---------- */
+    .feed-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
-    .section-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .feed-header h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
 
-    .news-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .news-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
-    .card:hover { transform: translateY(-2px); border-color: rgba(59, 130, 246, 0.45); }
-    .card-art { height: 175px; cursor: pointer; overflow: hidden; background: var(--surface-2); }
-    .card-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-    .card-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.32; }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .card-media {
+      height: 182px;
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--surface-2);
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.2px;
+    }
 
     .card-footer {
       margin-top: auto;
-      padding-top: 10px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 12px;
       color: var(--text-muted);
     }
 
-    .thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    .fallback-cover {
+    /* ---------- FALLBACK ARTWORK ---------- */
+    .fallback-art {
       width: 100%;
       height: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      background: linear-gradient(135deg, #172554 0%, #1e3a8a 55%, #312e81 100%);
+      gap: 8px;
+      padding: 20px;
       color: #ffffff;
       text-align: center;
-      padding: 16px;
+      position: relative;
+      overflow: hidden;
     }
 
-    .fallback-cover .fc-logo {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
+    .fallback-official { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%); }
+    .fallback-games { background: linear-gradient(135deg, #3b0764 0%, #9d174d 55%, #e11d48 100%); }
+    .fallback-community { background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #0ea5e9 100%); }
+    .fallback-industry { background: linear-gradient(135deg, #1e1b4b 0%, #78350f 55%, #d97706 100%); }
+
+    .fallback-emblem {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
       background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 900;
-      font-size: 20px;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 22px;
       transform: rotate(-6deg);
     }
 
-    .fallback-cover .fc-label {
+    .fallback-label {
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 1px;
+      letter-spacing: 1.2px;
       text-transform: uppercase;
-      opacity: 0.8;
+      opacity: 0.85;
     }
 
-    .reader-card, .comment-box, .side-panel {
+    /* ---------- ARTICLE READER ---------- */
+    .reader, .comments-panel, .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 20px;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 22px;
     }
 
-    .reader-hero {
-      height: 280px;
-      border-radius: 14px;
+    .reader-title {
+      margin: 14px 0 12px 0;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.6px;
+    }
+
+    .reader-media {
+      height: 310px;
+      border-radius: 16px;
       overflow: hidden;
-      margin: 14px 0 18px 0;
+      margin: 18px 0 22px 0;
       border: 1px solid var(--border);
       background: var(--surface-2);
     }
 
-    .reader-title { margin: 12px 0 10px 0; font-size: 26px; font-weight: 800; line-height: 1.22; }
-    .reader-content p { margin: 0 0 14px 0; font-size: 15px; line-height: 1.68; }
+    .reader-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .reader-text { max-width: 72ch; }
+    .reader-text p { margin: 0 0 16px 0; font-size: 15.5px; line-height: 1.72; }
 
     .comment-form {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      margin-bottom: 18px;
-      padding: 14px;
-      border-radius: 12px;
+      padding: 16px;
+      border-radius: 14px;
       background: var(--surface-2);
       border: 1px solid var(--border);
+      margin-bottom: 18px;
     }
 
     .field {
       width: 100%;
-      padding: 10px 12px;
+      padding: 10px 13px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 13.5px;
       outline: none;
     }
 
-    .field:focus { border-color: var(--accent); }
+    .field:focus { border-color: var(--accent-2); }
 
-    .comment-item {
+    .comment-row {
       display: flex;
       gap: 12px;
-      padding: 12px;
-      border-radius: 12px;
+      padding: 14px;
+      border-radius: 14px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       margin-bottom: 10px;
     }
 
-    .avatar-circle {
-      width: 34px;
-      height: 34px;
+    .avatar {
+      width: 36px;
+      height: 36px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -421,24 +583,58 @@
       flex-shrink: 0;
     }
 
-    .sidebar { display: flex; flex-direction: column; gap: 18px; }
-    .side-title { margin: 0 0 12px 0; font-size: 15px; font-weight: 800; display: flex; justify-content: space-between; }
+    /* ---------- SIDEBAR ---------- */
+    .sidebar { display: flex; flex-direction: column; gap: 20px; }
 
-    .trending-item {
+    .panel-title {
+      margin: 0 0 14px 0;
+      font-size: 16px;
+      font-weight: 700;
       display: flex;
-      gap: 10px;
-      padding: 10px 0;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .trend-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
       border-bottom: 1px solid var(--border);
     }
-    .trending-item:last-child { border-bottom: none; padding-bottom: 0; }
-    .rank-num { font-size: 15px; font-weight: 800; color: var(--accent); min-width: 22px; }
-    .trending-link { font-size: 13px; font-weight: 700; display: block; margin-bottom: 4px; }
+    .trend-item:last-child { border-bottom: none; padding-bottom: 0; }
 
+    .trend-rank {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent-2);
+      min-width: 24px;
+    }
+
+    .trend-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .source-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .source-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* ---------- MODAL ---------- */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -448,50 +644,66 @@
     .modal-backdrop.open { display: flex; }
 
     .modal {
-      width: 500px;
+      width: 520px;
       max-width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 22px;
+      border-radius: 20px;
+      padding: 24px;
       box-shadow: var(--shadow);
     }
 
     .error-banner {
       background: rgba(239, 68, 68, 0.14);
       border: 1px solid rgba(239, 68, 68, 0.4);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px;
-      margin-bottom: 18px;
-      font-size: 13px;
+      margin-bottom: 20px;
+      font-size: 13.5px;
     }
 
-    @media (max-width: 920px) {
-      .container { grid-template-columns: 1fr; }
-      .hero-card { grid-template-columns: 1fr; }
+    .footer {
+      max-width: 1260px;
+      margin: 0 auto 40px auto;
+      padding: 22px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
     }
-    @media (max-width: 620px) {
+
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
       .news-grid { grid-template-columns: 1fr; }
-      .search-wrap { width: 100%; }
+      .search-box { width: 100%; }
+      .hero-title { font-size: 22px; }
+      .reader-title { font-size: 23px; }
     }
   </style>
 </head>
 <body>
 
-  <header class="navbar">
-    <div class="navbar-inner">
+  <header class="topbar">
+    <div class="topbar-inner">
       <a class="brand" onclick="goHome()">
-        <span class="brand-icon">B</span>
-        <span>BLOX DAILY</span>
-        <span class="brand-tag">LIVE</span>
+        <span class="brand-mark">B</span>
+        <span class="brand-name">BLOX DAILY <span class="live-pill">Live Wire</span></span>
       </a>
 
-      <div class="nav-actions">
-        <div class="search-wrap">
+      <div class="nav-controls">
+        <div class="search-box">
           <span class="search-icon">&#128269;</span>
-          <input type="text" id="search-input" class="search-input" placeholder="Search live Roblox news..." oninput="handleSearch(this.value)" />
+          <input type="text" id="search-input" class="search-input" placeholder="Search Roblox news..." oninput="handleSearch(this.value)" />
         </div>
-        <button class="btn" id="sync-btn" onclick="loadNews()">&#8635; Refresh</button>
+        <button class="btn" id="sync-btn" onclick="loadNews(true)">&#8635; Sync News</button>
         <button class="btn" id="theme-toggle" onclick="toggleTheme()">&#9728; Theme</button>
         <button class="btn btn-primary" onclick="openModal()">+ Submit Story</button>
       </div>
@@ -499,68 +711,82 @@
   </header>
 
   <div class="subbar">
-    <div class="pill-group" id="category-pills">
-      <button class="pill active" data-cat="ALL" onclick="selectCategory('ALL')">All News</button>
-      <button class="pill" data-cat="Updates" onclick="selectCategory('Updates')">Roblox Updates</button>
-      <button class="pill" data-cat="AI" onclick="selectCategory('AI')">AI &amp; Build</button>
-      <button class="pill" data-cat="STUDIO" onclick="selectCategory('STUDIO')">Studio</button>
-      <button class="pill" data-cat="GAMES" onclick="selectCategory('GAMES')">Games</button>
-      <button class="pill" data-cat="PLATFORM" onclick="selectCategory('PLATFORM')">Platform</button>
+    <div class="cat-tabs" id="cat-tabs">
+      <button class="cat-tab active" data-cat="ALL" onclick="selectCategory('ALL')">All News</button>
+      <button class="cat-tab" data-cat="Official" onclick="selectCategory('Official')">Official Roblox</button>
+      <button class="cat-tab" data-cat="Games" onclick="selectCategory('Games')">Roblox Games</button>
+      <button class="cat-tab" data-cat="Community" onclick="selectCategory('Community')">Community</button>
+      <button class="cat-tab" data-cat="Industry" onclick="selectCategory('Industry')">Industry</button>
     </div>
 
-    <div class="live-ticker">
+    <div class="wire-status">
       <span class="pulse-dot"></span>
-      <span id="sync-status">Connecting to BLOX DAILY...</span>
+      <span id="sync-status">Connecting to live Roblox sources...</span>
     </div>
   </div>
 
-  <div class="container">
+  <div class="shell">
     <main id="main-col">
-      <div class="side-panel">Loading live Roblox news...</div>
+      <div class="panel">Loading latest Roblox news across Official, Games, Community &amp; Industry feeds...</div>
     </main>
 
     <aside class="sidebar">
-      <section class="side-panel">
-        <h3 class="side-title"><span>&#128293; Trending Now</span></h3>
+      <section class="panel">
+        <h3 class="panel-title"><span>&#128293; Trending Stories</span></h3>
         <div id="trending-list">Loading...</div>
       </section>
 
-      <section class="side-panel">
-        <h3 class="side-title"><span>&#128225; News Sources</span></h3>
-        <div id="sources-list" style="font-size: 13px; color: var(--text-muted);">Checking feeds...</div>
+      <section class="panel">
+        <h3 class="panel-title"><span>&#128225; Live News Sources</span></h3>
+        <div id="sources-list" style="color: var(--text-muted); font-size: 13px;">Checking sources...</div>
+      </section>
+
+      <section class="panel">
+        <h3 class="panel-title"><span>Share a Roblox Story</span></h3>
+        <p style="margin: 0 0 12px 0; font-size: 13px; color: var(--text-muted);">
+          Covering a game update, creator milestone, or community event? Publish it straight to the BLOX DAILY feed.
+        </p>
+        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="openModal()">+ Submit Community Story</button>
       </section>
     </aside>
   </div>
 
+  <footer class="footer">
+    <div><strong>BLOX DAILY</strong> &bull; Independent Roblox Gaming, Creator &amp; Industry Publication.</div>
+    <div>Official announcements are clearly labeled and linked to their original source.</div>
+  </footer>
+
+  <!-- SUBMIT STORY MODAL -->
   <div class="modal-backdrop" id="submit-modal">
     <div class="modal">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-        <h3 style="margin: 0; font-size: 18px;">Publish Shared Story</h3>
+        <h3 style="margin: 0; font-size: 19px;">Submit a Story to BLOX DAILY</h3>
         <button class="btn" onclick="closeModal()">Close</button>
       </div>
       <form id="submit-form" onsubmit="handleNewStory(event)" style="display: flex; flex-direction: column; gap: 10px;">
         <input type="text" id="new-title" class="field" placeholder="Headline" maxlength="140" required />
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <select id="new-cat" class="field">
-            <option value="GAMES">Games</option>
-            <option value="AI">AI &amp; Build</option>
-            <option value="STUDIO">Studio</option>
-            <option value="PLATFORM">Platform</option>
+            <option value="Community">Community</option>
+            <option value="Games">Roblox Games</option>
+            <option value="Industry">Industry</option>
+            <option value="Official">Official Roblox</option>
           </select>
           <input type="text" id="new-author" class="field" placeholder="Your Username" maxlength="40" required />
         </div>
-        <input type="text" id="new-summary" class="field" placeholder="Short summary..." maxlength="280" required />
-        <textarea id="new-body" rows="4" class="field" placeholder="Full story..." maxlength="5000" required></textarea>
-        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <input type="text" id="new-summary" class="field" placeholder="Short 1-sentence summary..." maxlength="280" required />
+        <input type="url" id="new-image" class="field" placeholder="Image URL (optional, https://...)" maxlength="500" />
+        <textarea id="new-body" rows="4" class="field" placeholder="Full story details..." maxlength="5000" required></textarea>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
           <button type="button" class="btn" onclick="closeModal()">Cancel</button>
-          <button type="submit" id="submit-story-btn" class="btn btn-primary">Publish to All Visitors</button>
+          <button type="submit" id="submit-story-btn" class="btn btn-primary">Publish Story</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
-    const THEME_KEY = "blox_daily_theme_v1";
+    const THEME_KEY = "blox_daily_theme_v2";
 
     let state = {
       articles: [],
@@ -591,29 +817,40 @@
       }
     }
 
-    function renderFallback(label) {
+    function getCategoryBadge(cat) {
+      const c = String(cat || "Official").toLowerCase();
+      if (c === "games") return "badge-games";
+      if (c === "community") return "badge-community";
+      if (c === "industry") return "badge-industry";
+      return "badge-official";
+    }
+
+    function getSourceBadge(a) {
+      if (a.sourceType === "official") return `<span class="source-tag is-official">&#10003; Official</span>`;
+      if (a.sourceType === "community" || a.isCommunity) return `<span class="source-tag">Community</span>`;
+      return `<span class="source-tag">Reporting</span>`;
+    }
+
+    function renderFallback(category) {
+      const c = String(category || "Official").toLowerCase();
+      const cls = c === "games" ? "fallback-games"
+        : c === "community" ? "fallback-community"
+        : c === "industry" ? "fallback-industry"
+        : "fallback-official";
       return `
-        <div class="fallback-cover">
-          <div class="fc-logo">B</div>
-          <div class="fc-label">${escapeHtml(label || "BLOX DAILY")}</div>
+        <div class="fallback-art ${cls}">
+          <div class="fallback-emblem">B</div>
+          <div class="fallback-label">${escapeHtml(category || "BLOX DAILY")}</div>
         </div>
       `;
     }
 
     function renderMedia(a) {
-      const label = a ? (a.isCommunity ? "Community Story" : (a.category || "Roblox News")) : "BLOX DAILY";
+      const cat = a ? (a.category || "BLOX DAILY") : "BLOX DAILY";
       if (a && a.imageUrl) {
-        return `<img class="thumb-img" src="${escapeHtml(a.imageUrl)}" alt="${escapeHtml(a.title)}" loading="lazy" onerror="this.parentElement.innerHTML = renderFallback('${escapeHtml(label)}')" />`;
+        return `<img src="${escapeHtml(a.imageUrl)}" alt="${escapeHtml(a.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.innerHTML = renderFallback('${escapeHtml(cat)}')" />`;
       }
-      return renderFallback(label);
-    }
-
-    function getBadgeClass(a) {
-      if (a.isCommunity) return "badge-community";
-      if (a.category === "AI") return "badge-ai";
-      if (a.category === "STUDIO" || a.category === "Updates") return "badge-studio";
-      if (a.category === "GAMES") return "badge-games";
-      return "badge-platform";
+      return renderFallback(cat);
     }
 
     function applyTheme(t) {
@@ -626,15 +863,15 @@
       applyTheme((document.documentElement.getAttribute("data-theme") || "dark") === "dark" ? "light" : "dark");
     }
 
-    async function loadNews() {
-      const syncBtn = document.getElementById("sync-btn");
-      syncBtn.disabled = true;
-      syncBtn.textContent = "Syncing...";
+    async function loadNews(forceRefresh = false) {
+      const btn = document.getElementById("sync-btn");
+      btn.disabled = true;
+      btn.textContent = "Syncing...";
       state.loadingFeed = true;
       state.backendError = null;
 
       try {
-        const res = await fetch("/api/news");
+        const res = await fetch(`/api/news${forceRefresh ? "?refresh=1" : ""}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         state.articles = data.articles || [];
@@ -644,18 +881,18 @@
         state.backendError = err.message || "Could not load /api/news.";
       } finally {
         state.loadingFeed = false;
-        syncBtn.disabled = false;
-        syncBtn.innerHTML = "&#8635; Refresh";
+        btn.disabled = false;
+        btn.innerHTML = "&#8635; Sync News";
         render();
       }
     }
 
     async function openArticle(id) {
       window.scrollTo({ top: 0, behavior: "smooth" });
-      const preview = state.articles.find((a) => a.id === id) || { id, title: "Article", content: [] };
+      const preview = state.articles.find((a) => a.id === id) || { id, title: "Story", content: [] };
       const fallbackContent = (preview.content && preview.content.length)
         ? preview.content
-        : [preview.summary || "Click the button below to read the full announcement."];
+        : [preview.summary || "Click below to open the original source."];
 
       state.activeArticle = { ...preview, content: ["Loading full story..."] };
       state.activeComments = [];
@@ -702,13 +939,13 @@
           body: JSON.stringify({ articleId, author, text })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to save comment");
+        if (!res.ok) throw new Error(data.error || "Failed to post comment");
         state.activeComments.unshift(data.comment);
         const match = state.articles.find((a) => a.id === articleId);
         if (match) match.commentCount = (match.commentCount || 0) + 1;
         render();
       } catch (err) {
-        alert("Could not save comment: " + err.message);
+        alert(err.message);
       } finally {
         btn.disabled = false;
       }
@@ -725,6 +962,7 @@
         category: document.getElementById("new-cat").value,
         author: document.getElementById("new-author").value.trim(),
         summary: document.getElementById("new-summary").value.trim(),
+        imageUrl: document.getElementById("new-image").value.trim(),
         body: document.getElementById("new-body").value.trim()
       };
 
@@ -738,8 +976,10 @@
         if (!res.ok) throw new Error(data.error || "Failed to publish story");
         const created = {
           ...data.story,
-          content: [data.story.body],
+          sourceType: "community",
+          content: data.story.body.split(/\n+/).filter(Boolean),
           source: "BLOX DAILY Community",
+          sourceUrl: "",
           isCommunity: true,
           views: 0,
           commentCount: 0
@@ -749,10 +989,10 @@
         closeModal();
         openArticle(created.id);
       } catch (err) {
-        alert("Could not publish story: " + err.message);
+        alert(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Publish to All Visitors";
+        btn.textContent = "Publish Story";
       }
     }
 
@@ -796,65 +1036,63 @@
       const main = document.getElementById("main-col");
 
       if (state.backendError) {
-        main.innerHTML = `<div class="error-banner"><strong>Setup Notice:</strong> ${escapeHtml(state.backendError)}</div>`;
+        main.innerHTML = `<div class="error-banner"><strong>Backend Notice:</strong> ${escapeHtml(state.backendError)}</div>`;
         return;
       }
 
       if (state.loadingFeed && state.articles.length === 0) {
-        main.innerHTML = `<div class="side-panel">Loading live Roblox news...</div>`;
+        main.innerHTML = `<div class="panel">Loading live Roblox news...</div>`;
         return;
       }
 
       if (state.activeArticle) {
         const a = state.activeArticle;
         main.innerHTML = `
-          <article class="reader-card">
-            <button class="btn" onclick="state.activeArticle = null; render();">&larr; Back to Live Feed</button>
+          <article class="reader">
+            <button class="btn" onclick="state.activeArticle = null; render();">&larr; Back to All News</button>
             <h1 class="reader-title">${escapeHtml(a.title)}</h1>
-            <div class="meta-row">
-              <span class="badge ${getBadgeClass(a)}">${escapeHtml(a.isCommunity ? "COMMUNITY" : a.category)}</span>
-              <span>By <strong>${escapeHtml(a.author)}</strong></span>
-              <span>&bull;</span>
-              <span>${escapeHtml(a.source || "BLOX DAILY")}</span>
-              <span>&bull;</span>
-              <span>${formatDate(a.publishedAt)}</span>
-              <span>&bull;</span>
-              <span>${(a.views || 0).toLocaleString()} views</span>
+            <div class="badges-row" style="margin-bottom: 10px;">
+              <span class="badge ${getCategoryBadge(a.category)}">${escapeHtml(a.category)}</span>
+              ${getSourceBadge(a)}
+              <span class="meta">By <strong>${escapeHtml(a.author)}</strong> &bull; ${escapeHtml(a.source || "BLOX DAILY")} &bull; ${formatDate(a.publishedAt)}</span>
             </div>
-            <div class="reader-hero">${renderMedia(a)}</div>
-            <div class="reader-content">
+
+            <div class="reader-media">${renderMedia(a)}</div>
+
+            <div class="reader-text">
               ${(a.content || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("")}
             </div>
+
             ${a.sourceUrl ? `
-              <div style="margin-top: 18px;">
+              <div style="margin-top: 20px;">
                 <a href="${escapeHtml(a.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                  Open Original Announcement &nearr;
+                  Open Original Source (${escapeHtml(a.source)}) &nearr;
                 </a>
               </div>
             ` : ""}
           </article>
 
-          <section class="comment-box">
-            <h3 style="margin: 0 0 14px 0; font-size: 17px;">Shared Comments (${state.activeComments.length})</h3>
+          <section class="comments-panel">
+            <h3 style="margin: 0 0 14px 0; font-size: 18px;">Shared Comments (${state.activeComments.length})</h3>
             <form class="comment-form" onsubmit="handleComment(event, '${escapeHtml(a.id)}')">
               <input type="text" id="c-author" class="field" placeholder="Your Roblox username" maxlength="40" required />
-              <textarea id="c-text" rows="3" class="field" placeholder="Write a comment visible to everyone..." maxlength="2000" required></textarea>
+              <textarea id="c-text" rows="3" class="field" placeholder="Join the discussion (visible to all visitors)..." maxlength="2000" required></textarea>
               <div style="display: flex; justify-content: flex-end;">
-                <button type="submit" id="c-submit-btn" class="btn btn-primary">Post Shared Comment</button>
+                <button type="submit" id="c-submit-btn" class="btn btn-primary">Post Comment</button>
               </div>
             </form>
 
             ${state.activeComments.length === 0
-              ? `<p style="color: var(--text-muted); margin: 0;">No comments yet. Be the first to reply!</p>`
+              ? `<p style="color: var(--text-muted); margin: 0;">No comments yet. Be the first to share your thoughts!</p>`
               : state.activeComments.map((c) => `
-                <div class="comment-item">
-                  <div class="avatar-circle">${escapeHtml((c.author || "B").charAt(0).toUpperCase())}</div>
+                <div class="comment-row">
+                  <div class="avatar">${escapeHtml((c.author || "B").charAt(0).toUpperCase())}</div>
                   <div>
                     <div style="font-size: 12px; margin-bottom: 3px;">
                       <strong>${escapeHtml(c.author)}</strong>
                       <span style="color: var(--text-muted);"> &bull; ${formatDate(c.createdAt)}</span>
                     </div>
-                    <div style="font-size: 13px;">${escapeHtml(c.text)}</div>
+                    <div style="font-size: 13.5px;">${escapeHtml(c.text)}</div>
                   </div>
                 </div>
               `).join("")
@@ -866,56 +1104,67 @@
 
       const filtered = getFiltered();
       const showHero = state.category === "ALL" && !state.search.trim() && filtered.length > 0;
-      const hero = showHero ? filtered[0] : null;
-      const list = hero ? filtered.slice(1) : filtered;
+      const hero = showHero ? (filtered.find((x) => x.imageUrl) || filtered[0]) : null;
+      const list = hero ? filtered.filter((x) => x.id !== hero.id) : filtered;
 
       let html = "";
       if (hero) {
         html += `
-          <section class="hero-card">
-            <div class="hero-art" onclick="openArticle('${escapeHtml(hero.id)}')">${renderMedia(hero)}</div>
-            <div class="hero-body">
+          <section class="hero">
+            <div class="hero-media" onclick="openArticle('${escapeHtml(hero.id)}')">${renderMedia(hero)}</div>
+            <div class="hero-content">
               <div>
-                <div class="meta-row">
-                  <span class="badge ${getBadgeClass(hero)}">${escapeHtml(hero.isCommunity ? "COMMUNITY" : hero.category)}</span>
-                  <span>${escapeHtml(hero.source || "BLOX DAILY")}</span>
+                <div class="badges-row">
+                  <span class="badge ${getCategoryBadge(hero.category)}">${escapeHtml(hero.category)}</span>
+                  ${getSourceBadge(hero)}
                 </div>
                 <h1 class="hero-title"><a onclick="openArticle('${escapeHtml(hero.id)}')">${escapeHtml(hero.title)}</a></h1>
-                <p class="summary">${escapeHtml(hero.summary)}</p>
+                <p class="excerpt">${escapeHtml(hero.summary)}</p>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span class="meta-row">${formatDate(hero.publishedAt)} &bull; ${(hero.views || 0).toLocaleString()} views</span>
-                <button class="btn btn-primary" onclick="openArticle('${escapeHtml(hero.id)}')">Read Full Story &rarr;</button>
+                <div class="meta">
+                  <span>${escapeHtml(hero.source)}</span>
+                  <span>&bull;</span>
+                  <span>${formatDate(hero.publishedAt)}</span>
+                </div>
+                <button class="btn btn-primary" onclick="openArticle('${escapeHtml(hero.id)}')">Read Story &rarr;</button>
               </div>
             </div>
           </section>
         `;
       }
 
+      const heading = state.search.trim()
+        ? `Search: "${escapeHtml(state.search.trim())}"`
+        : (state.category === "ALL" ? "Latest Roblox News Feed" : `${escapeHtml(state.category)} News`);
+
       html += `
-        <div class="section-head">
-          <h2>${state.search.trim() ? `Search: "${escapeHtml(state.search.trim())}"` : "Latest Roblox News"}</h2>
-          <span style="font-size: 12px; color: var(--text-muted);">${list.length} stories</span>
+        <div class="feed-header">
+          <h2>${heading}</h2>
+          <span style="font-size: 12.5px; color: var(--text-muted);">${list.length} stories</span>
         </div>
-        <div class="news-grid">
-          ${list.map((a) => `
-            <article class="card">
-              <div class="card-art" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
-              <div class="card-body">
-                <div class="meta-row">
-                  <span class="badge ${getBadgeClass(a)}">${escapeHtml(a.isCommunity ? "COMMUNITY" : a.category)}</span>
-                  <span>${escapeHtml(a.source || "BLOX DAILY")}</span>
-                </div>
-                <h3 class="card-title"><a onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a></h3>
-                <p class="summary" style="font-size: 13px;">${escapeHtml(a.summary)}</p>
-                <div class="card-footer">
-                  <span>${formatDate(a.publishedAt)}</span>
-                  <span>${(a.views || 0).toLocaleString()} views</span>
-                </div>
-              </div>
-            </article>
-          `).join("")}
-        </div>
+        ${list.length === 0
+          ? `<div class="panel">No stories matched your filter. <a style="color: var(--accent-2); font-weight: 700;" onclick="goHome()">Reset filters</a></div>`
+          : `<div class="news-grid">
+              ${list.map((a) => `
+                <article class="card">
+                  <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
+                  <div class="card-body">
+                    <div class="badges-row">
+                      <span class="badge ${getCategoryBadge(a.category)}">${escapeHtml(a.category)}</span>
+                      ${getSourceBadge(a)}
+                    </div>
+                    <h3 class="card-title"><a onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a></h3>
+                    <p class="excerpt" style="font-size: 13px;">${escapeHtml(a.summary)}</p>
+                    <div class="card-footer">
+                      <span>${escapeHtml(a.source)} &bull; ${formatDate(a.publishedAt)}</span>
+                      ${a.sourceUrl ? `<a href="${escapeHtml(a.sourceUrl)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-2); font-weight: 600;">Source &nearr;</a>` : `<span>${a.commentCount || 0} comments</span>`}
+                    </div>
+                  </div>
+                </article>
+              `).join("")}
+            </div>`
+        }
       `;
 
       main.innerHTML = html;
@@ -923,40 +1172,40 @@
 
     function renderSidebar() {
       const sorted = [...state.articles]
-        .sort((a, b) => (b.views || 0) - (a.views || 0))
+        .sort((a, b) => ((b.views || 0) + (b.commentCount || 0) * 60) - ((a.views || 0) + (a.commentCount || 0) * 60))
         .slice(0, 5);
 
       document.getElementById("trending-list").innerHTML = sorted.length
         ? sorted.map((a, i) => `
-          <div class="trending-item">
-            <span class="rank-num">0${i + 1}</span>
+          <div class="trend-item">
+            <span class="trend-rank">0${i + 1}</span>
             <div>
-              <a class="trending-link" onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a>
-              <div class="meta-row">${escapeHtml(a.source || "BLOX DAILY")} &bull; ${(a.views || 0).toLocaleString()} views</div>
+              <a class="trend-title" onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a>
+              <div class="meta">${escapeHtml(a.category)} &bull; ${escapeHtml(a.source)}</div>
             </div>
           </div>
         `).join("")
-        : `<span style="color: var(--text-muted); font-size: 13px;">No stories yet.</span>`;
+        : `<span style="color: var(--text-muted); font-size: 13px;">No trending stories yet.</span>`;
 
       document.getElementById("sources-list").innerHTML = state.sourcesStatus.length
         ? state.sourcesStatus.map((s) => `
-          <div style="display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border);">
+          <div class="source-row">
             <span>${escapeHtml(s.name)}</span>
             <strong style="color: ${s.ok ? "#10b981" : "#ef4444"};">${s.ok ? `${s.count} live` : "offline"}</strong>
           </div>
         `).join("")
-        : "Waiting for feed sync...";
+        : "Checking feeds...";
     }
 
     function renderStatus() {
-      document.querySelectorAll("#category-pills .pill").forEach((btn) => {
+      document.querySelectorAll("#cat-tabs .cat-tab").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.cat === state.category && !state.activeArticle);
       });
       const el = document.getElementById("sync-status");
       if (state.backendError) {
-        el.textContent = "Backend error";
+        el.textContent = "Feed unavailable";
       } else if (state.fetchedAt) {
-        el.textContent = `Updated at ${new Date(state.fetchedAt).toLocaleTimeString()}`;
+        el.textContent = `Live feed synced ${new Date(state.fetchedAt).toLocaleTimeString()}`;
       }
     }
 
@@ -967,7 +1216,7 @@
     }
 
     applyTheme(localStorage.getItem(THEME_KEY) || "dark");
-    loadNews();
+    loadNews(false);
   </script>
 </body>
 </html>
