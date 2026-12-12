@@ -415,9 +415,10 @@
     }
 
     .source-tag.is-official { border-color: rgba(0, 162, 255, 0.4); color: #38bdf8; }
+    .source-tag.is-youtube { border-color: rgba(255, 59, 92, 0.45); color: #ff6b84; }
 
     [data-theme="light"] .badge-official, [data-theme="light"] .source-tag.is-official { color: #0369a1; }
-    [data-theme="light"] .badge-games { color: #be123c; }
+    [data-theme="light"] .badge-games, [data-theme="light"] .source-tag.is-youtube { color: #be123c; }
     [data-theme="light"] .badge-community { color: #047857; }
     [data-theme="light"] .badge-industry { color: #b45309; }
 
@@ -634,8 +635,8 @@
   </main>
 
   <footer class="footer">
-    <div><strong>BLOX DAILY</strong> &bull; Roblox Gaming, Creator &amp; Industry News.</div>
-    <div>Official Roblox announcements are clearly labeled and linked to their original source.</div>
+    <div><strong>BLOX DAILY</strong> &bull; Roblox Gaming, Creator &amp; Industry News (6-Month Rolling Archive).</div>
+    <div>Official announcements, creator videos, and independent reporting are clearly labeled.</div>
   </footer>
 
   <!-- SUBMIT STORY MODAL -->
@@ -676,6 +677,7 @@
       fetchedAt: null,
       category: "ALL",
       search: "",
+      visibleLimit: 14,
       activeArticle: null,
       activeComments: [],
       loadingFeed: true,
@@ -709,6 +711,7 @@
 
     function getSourceBadge(a) {
       if (a.sourceType === "official") return `<span class="source-tag is-official">&#10003; Official</span>`;
+      if (a.sourceType === "youtube") return `<span class="source-tag is-youtube">&#9654; Creator Video</span>`;
       if (a.sourceType === "community" || a.isCommunity) return `<span class="source-tag">Community</span>`;
       return `<span class="source-tag">Reporting</span>`;
     }
@@ -886,6 +889,7 @@
       state.activeArticle = null;
       state.category = "ALL";
       state.search = "";
+      state.visibleLimit = 14;
       document.getElementById("search-input").value = "";
       render();
     }
@@ -893,12 +897,19 @@
     function selectCategory(cat) {
       state.activeArticle = null;
       state.category = cat;
+      state.visibleLimit = 14;
       render();
     }
 
     function handleSearch(val) {
       state.search = val;
+      state.visibleLimit = 14;
       if (state.activeArticle) state.activeArticle = null;
+      render();
+    }
+
+    function showMore() {
+      state.visibleLimit += 14;
       render();
     }
 
@@ -981,7 +992,7 @@
       if (state.backendError) {
         statusEl.textContent = "Feed unavailable";
       } else if (state.fetchedAt) {
-        statusEl.textContent = `Synced ${new Date(state.fetchedAt).toLocaleTimeString()}`;
+        statusEl.textContent = `Synced ${new Date(state.fetchedAt).toLocaleTimeString()} • 6-mo archive`;
       }
 
       const root = document.getElementById("app-root");
@@ -1027,7 +1038,7 @@
                 <h3 style="margin: 0 0 14px 0; font-size: 18px;">Shared Comments (${state.activeComments.length})</h3>
                 <form class="comment-form" onsubmit="handleComment(event, '${escapeHtml(a.id)}')">
                   <input type="text" id="c-author" class="field" placeholder="Your Roblox username" maxlength="40" required />
-                  <textarea id="c-text" rows="3" class="field" placeholder="Join the discussion (visible to everyone)..." maxlength="2000" required></textarea>
+                  <textarea id="c-text" rows="3" class="field" placeholder="Join the discussion (visible to all visitors)..." maxlength="2000" required></textarea>
                   <div style="display: flex; justify-content: flex-end;">
                     <button type="submit" id="c-submit-btn" class="btn btn-primary">Post Comment</button>
                   </div>
@@ -1113,6 +1124,9 @@
         `;
       }
 
+      const visibleList = list.slice(0, state.visibleLimit);
+      const hasMore = list.length > visibleList.length;
+
       const heading = state.search.trim()
         ? `Search: "${escapeHtml(state.search.trim())}"`
         : (state.category === "ALL" ? "All Roblox News" : `${escapeHtml(state.category)} News`);
@@ -1123,12 +1137,12 @@
           <div>
             <div class="feed-header">
               <h2>${heading}</h2>
-              <span style="font-size: 12.5px; color: var(--text-muted);">${list.length} stories</span>
+              <span style="font-size: 12.5px; color: var(--text-muted);">Showing ${visibleList.length} of ${list.length} stories</span>
             </div>
-            ${list.length === 0
+            ${visibleList.length === 0
               ? `<div class="panel">No stories matched your filter. <a style="color: var(--accent); font-weight: 700;" onclick="goHome()">Reset filters</a></div>`
               : `<div class="news-grid">
-                  ${list.map((a) => `
+                  ${visibleList.map((a) => `
                     <article class="card">
                       <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
                       <div class="card-body">
@@ -1145,7 +1159,12 @@
                       </div>
                     </article>
                   `).join("")}
-                </div>`
+                </div>
+                ${hasMore ? `
+                  <div style="text-align: center; margin-top: 24px;">
+                    <button class="btn btn-primary" onclick="showMore()">Load More Stories (${list.length - visibleList.length} remaining)</button>
+                  </div>
+                ` : ""}`
             }
           </div>
           ${renderSidebarHtml()}
