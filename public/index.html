@@ -10,8 +10,8 @@
   <style>
     :root {
       --bg: #101114;
-      --bg-mesh: radial-gradient(ellipse 75% 45% at 18% -10%, rgba(245, 158, 11, 0.14), transparent),
-                 radial-gradient(ellipse 60% 45% at 88% 0%, rgba(16, 185, 129, 0.1), transparent);
+      --bg-mesh-1: rgba(245, 158, 11, 0.14);
+      --bg-mesh-2: rgba(16, 185, 129, 0.11);
       --surface: #181a20;
       --surface-2: #21242c;
       --surface-3: #2a2e38;
@@ -22,16 +22,18 @@
       --accent: #f59e0b;
       --accent-ink: #111215;
       --emerald: #10b981;
-      --header-bg: rgba(16, 17, 20, 0.88);
+      --header-bg: rgba(16, 17, 20, 0.84);
       --shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      --shimmer-1: #1e2028;
+      --shimmer-2: #2a2d38;
     }
 
     [data-theme="light"] {
-      --bg: #f6f6f7;
-      --bg-mesh: radial-gradient(ellipse 75% 45% at 18% -10%, rgba(217, 119, 6, 0.08), transparent),
-                 radial-gradient(ellipse 60% 45% at 88% 0%, rgba(5, 150, 105, 0.06), transparent);
+      --bg: #f6f7f9;
+      --bg-mesh-1: rgba(217, 119, 6, 0.09);
+      --bg-mesh-2: rgba(5, 150, 105, 0.07);
       --surface: #ffffff;
-      --surface-2: #f1f2f4;
+      --surface-2: #f1f2f5;
       --surface-3: #e5e7eb;
       --border: rgba(17, 24, 39, 0.09);
       --border-strong: rgba(217, 119, 6, 0.5);
@@ -40,8 +42,10 @@
       --accent: #d97706;
       --accent-ink: #ffffff;
       --emerald: #059669;
-      --header-bg: rgba(255, 255, 255, 0.92);
+      --header-bg: rgba(255, 255, 255, 0.88);
       --shadow: 0 12px 30px rgba(17, 24, 39, 0.07);
+      --shimmer-1: #eceef2;
+      --shimmer-2: #f7f8fa;
     }
 
     * { box-sizing: border-box; }
@@ -50,10 +54,86 @@
       margin: 0;
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background-color: var(--bg);
-      background-image: var(--bg-mesh);
-      background-attachment: fixed;
       color: var(--text);
       line-height: 1.58;
+      overflow-x: hidden;
+      transition: background-color 0.5s ease, color 0.35s ease;
+    }
+
+    /* Ambient animated background glow */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      animation: floatOrb 16s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 520px;
+      height: 520px;
+      top: -180px;
+      left: 8%;
+      background: var(--bg-mesh-1);
+    }
+
+    .orb-2 {
+      width: 460px;
+      height: 460px;
+      top: -120px;
+      right: 6%;
+      background: var(--bg-mesh-2);
+      animation-delay: -6s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.08); }
+    }
+
+    @keyframes fadeUpIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+
+    .anim-in {
+      opacity: 0;
+      animation: fadeUpIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     h1, h2, h3, .brand-name { font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif; }
@@ -68,6 +148,7 @@
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
+      transition: background-color 0.5s ease, border-color 0.35s ease;
     }
 
     .navbar-inner {
@@ -96,6 +177,12 @@
       font-size: 19px;
       transform: rotate(-6deg);
       box-shadow: 0 6px 18px rgba(245, 158, 11, 0.32);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    .brand:hover .brand-mark {
+      transform: rotate(0deg) scale(1.08);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.45);
     }
 
     .brand-name { font-size: 21px; font-weight: 700; letter-spacing: -0.6px; }
@@ -108,6 +195,7 @@
       padding: 4px;
       border-radius: 12px;
       border: 1px solid var(--border);
+      transition: background-color 0.4s ease, border-color 0.35s ease;
     }
 
     .menu-btn {
@@ -120,19 +208,21 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .menu-btn:hover { color: var(--text); }
+    .menu-btn:hover { color: var(--text); transform: translateY(-1px); }
+    .menu-btn:active { transform: scale(0.96); }
 
     .menu-btn.active {
       background: var(--accent);
       color: var(--accent-ink);
       font-weight: 700;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
     }
 
     .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .search-box { position: relative; width: 210px; }
+    .search-box { position: relative; width: 205px; }
 
     .search-input {
       width: 100%;
@@ -144,9 +234,13 @@
       font-family: inherit;
       font-size: 13px;
       outline: none;
+      transition: all 0.2s ease;
     }
 
-    .search-input:focus { border-color: var(--accent); }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+    }
 
     .search-icon {
       position: absolute;
@@ -162,7 +256,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 9px 15px;
+      padding: 9px 14px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -171,10 +265,11 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.3s ease;
     }
 
-    .btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .btn:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .btn:active { transform: scale(0.96); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .btn-primary {
@@ -185,13 +280,24 @@
       box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25);
     }
 
-    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35);
+    }
 
     /* ---------- SHELL ---------- */
     .shell {
       max-width: 1280px;
       margin: 28px auto 64px auto;
       padding: 0 24px;
+    }
+
+    /* ---------- SKELETON SHIMMER ---------- */
+    .skeleton {
+      background: linear-gradient(90deg, var(--shimmer-1) 25%, var(--shimmer-2) 50%, var(--shimmer-1) 75%);
+      background-size: 800px 100%;
+      animation: shimmer 1.4s infinite linear;
+      border-radius: 14px;
     }
 
     /* ---------- WELCOME MENU HUB ---------- */
@@ -206,13 +312,14 @@
       gap: 32px;
       align-items: center;
       margin-bottom: 28px;
+      transition: background-color 0.45s ease, border-color 0.35s ease;
     }
 
     .welcome-kicker {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
+      gap: 9px;
+      padding: 5px 13px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.14);
       color: var(--emerald);
@@ -226,7 +333,7 @@
       height: 8px;
       border-radius: 50%;
       background: var(--emerald);
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      animation: pulseRing 2s infinite;
     }
 
     .welcome-title {
@@ -244,18 +351,17 @@
       max-width: 56ch;
     }
 
-    .welcome-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
+    .welcome-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
     .stat-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.4s ease;
     }
+
+    .stat-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
 
     .stat-num {
       font-family: "Space Grotesk", sans-serif;
@@ -274,6 +380,8 @@
     }
 
     .hub-card {
+      position: relative;
+      overflow: hidden;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
@@ -283,18 +391,33 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 14px;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.4s ease;
     }
 
+    .hub-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--emerald));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hub-card:hover::before { transform: scaleX(1); }
+
     .hub-card:hover {
-      transform: translateY(-4px);
+      transform: translateY(-6px);
       border-color: var(--border-strong);
       box-shadow: var(--shadow);
     }
 
     .hub-icon {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 12px;
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -302,11 +425,27 @@
       align-items: center;
       justify-content: center;
       font-size: 20px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
+    }
+
+    .hub-card:hover .hub-icon {
+      transform: scale(1.12) rotate(-6deg);
+      background: rgba(245, 158, 11, 0.14);
     }
 
     .hub-title { margin: 0 0 4px 0; font-size: 16px; font-weight: 700; }
     .hub-desc { margin: 0; font-size: 12.5px; color: var(--text-muted); }
-    .hub-foot { font-size: 12px; font-weight: 700; color: var(--accent); display: flex; justify-content: space-between; }
+
+    .hub-foot {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .hub-arrow { display: inline-block; transition: transform 0.25s ease; }
+    .hub-card:hover .hub-arrow { transform: translateX(5px); }
 
     .preview-strip {
       display: grid;
@@ -334,13 +473,13 @@
       justify-content: flex-end;
       box-shadow: var(--shadow);
       cursor: pointer;
-      transition: border-color 0.2s ease, transform 0.2s ease;
+      transition: border-color 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .hero-spotlight:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .hero-spotlight:hover { border-color: var(--border-strong); transform: translateY(-4px); }
     .hero-bg { position: absolute; inset: 0; z-index: 0; }
-    .hero-bg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
-    .hero-spotlight:hover .hero-bg img { transform: scale(1.04); }
+    .hero-bg img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .hero-spotlight:hover .hero-bg img { transform: scale(1.06); }
 
     .hero-overlay {
       position: relative;
@@ -361,12 +500,13 @@
       display: grid;
       grid-template-columns: 145px 1fr;
       cursor: pointer;
-      transition: border-color 0.18s ease, transform 0.18s ease;
+      transition: border-color 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
     }
 
-    .mini-feature:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .mini-feature:hover { border-color: var(--border-strong); transform: translateY(-4px); }
     .mini-media { background: var(--surface-2); overflow: hidden; }
-    .mini-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mini-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.45s ease; }
+    .mini-feature:hover .mini-media img { transform: scale(1.07); }
     .mini-body { padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
     .mini-title { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.3; }
 
@@ -383,21 +523,23 @@
     .news-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 
     .card {
+      position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.28s ease, background-color 0.4s ease;
     }
 
-    .card:hover { transform: translateY(-4px); border-color: var(--border-strong); box-shadow: var(--shadow); }
-    .card-media { height: 180px; overflow: hidden; cursor: pointer; background: var(--surface-2); }
-    .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
-    .card:hover .card-media img { transform: scale(1.04); }
+    .card:hover { transform: translateY(-6px); border-color: var(--border-strong); box-shadow: var(--shadow); }
+    .card-media { height: 180px; overflow: hidden; cursor: pointer; background: var(--surface-2); position: relative; }
+    .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    .card:hover .card-media img { transform: scale(1.07); }
     .card-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
     .card-title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; }
+    .card-title a, .trend-title { transition: color 0.15s ease; }
     .card-title a:hover, .trend-title:hover { color: var(--accent); }
 
     .card-footer {
@@ -484,8 +626,10 @@
       font-weight: 700;
       font-size: 20px;
       transform: rotate(-6deg);
+      transition: transform 0.35s ease;
     }
 
+    .card:hover .fallback-emblem { transform: rotate(0deg) scale(1.1); }
     .fallback-label { font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; opacity: 0.9; }
 
     /* ---------- READER & COMMENTS ---------- */
@@ -495,6 +639,7 @@
       border-radius: 20px;
       padding: 24px;
       margin-bottom: 22px;
+      transition: background-color 0.45s ease, border-color 0.35s ease;
     }
 
     .reader-title { margin: 14px 0 12px 0; font-size: 30px; font-weight: 700; line-height: 1.18; }
@@ -524,6 +669,7 @@
       font-family: inherit;
       font-size: 13.5px;
       outline: none;
+      transition: border-color 0.2s ease, background-color 0.35s ease;
     }
 
     .field:focus { border-color: var(--accent); }
@@ -536,6 +682,7 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       margin-bottom: 10px;
+      animation: fadeUpIn 0.35s ease forwards;
     }
 
     .avatar {
@@ -555,7 +702,8 @@
     .sidebar { display: flex; flex-direction: column; gap: 20px; }
     .panel-title { margin: 0 0 14px 0; font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; }
 
-    .trend-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .trend-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); transition: transform 0.2s ease; }
+    .trend-item:hover { transform: translateX(4px); }
     .trend-item:last-child { border-bottom: none; padding-bottom: 0; }
     .trend-rank { font-family: "Space Grotesk", sans-serif; font-size: 17px; font-weight: 700; color: var(--accent); min-width: 24px; }
     .trend-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; display: block; margin-bottom: 4px; }
@@ -585,6 +733,7 @@
       border-radius: 20px;
       padding: 24px;
       box-shadow: var(--shadow);
+      animation: modalPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
 
     .footer {
@@ -599,6 +748,13 @@
       gap: 12px;
       font-size: 12.5px;
       color: var(--text-muted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
 
     @media (max-width: 1050px) {
@@ -623,6 +779,11 @@
 </head>
 <body>
 
+  <div class="ambient-bg">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
   <!-- TOP NAVIGATION -->
   <header class="navbar">
     <div class="navbar-inner">
@@ -646,18 +807,16 @@
           <input type="text" id="search-input" class="search-input" placeholder="Search stories..." oninput="handleSearch(this.value)" />
         </div>
         <button class="btn" id="sync-btn" onclick="loadNews(true)">&#8635; Sync</button>
-        <button class="btn" id="theme-toggle" onclick="toggleTheme()">&#9728; Theme</button>
+        <button class="btn" id="theme-toggle" onclick="toggleTheme()" title="Auto-follows London UK time (6am–6pm Light, 6pm–6am Dark)">&#9790; UK Night</button>
         <button class="btn btn-primary" onclick="openModal()">+ Submit</button>
       </div>
     </div>
   </header>
 
-  <main class="shell" id="app-root">
-    <div class="panel">Loading BLOX DAILY newsroom...</div>
-  </main>
+  <main class="shell" id="app-root"></main>
 
   <footer class="footer">
-    <div><strong>BLOX DAILY</strong> &bull; Roblox Gaming, Creator &amp; Industry News (6-Month Rolling Archive).</div>
+    <div><strong>BLOX DAILY</strong> &bull; Auto-synced to <strong>London, UK</strong> time (Light 6am–6pm, Dark 6pm–6am).</div>
     <div>Official announcements, creator news videos, Reddit discussions, and press reports are clearly labeled.</div>
   </footer>
 
@@ -691,10 +850,8 @@
   </div>
 
   <script>
-    const THEME_KEY = "blox_daily_theme_v4";
-
     let state = {
-      view: "menu", // "menu" | "feed"
+      view: "menu",
       articles: [],
       sourcesStatus: [],
       fetchedAt: null,
@@ -704,8 +861,58 @@
       activeArticle: null,
       activeComments: [],
       loadingFeed: true,
-      backendError: null
+      backendError: null,
+      manualTheme: null
     };
+
+    // Automatic UK (London) time-based theme: 06:00–17:59 = Light, 18:00–05:59 = Dark
+    function getLondonHour() {
+      try {
+        const hourStr = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Europe/London",
+          hour: "numeric",
+          hour12: false
+        }).format(new Date());
+        return Number(hourStr) % 24;
+      } catch {
+        return new Date().getHours();
+      }
+    }
+
+    function getLondonTimeLabel() {
+      try {
+        return new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Europe/London",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(new Date()) + " UK";
+      } catch {
+        return "UK Time";
+      }
+    }
+
+    function applyTheme(theme, isManual = false) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const btn = document.getElementById("theme-toggle");
+      if (isManual) {
+        btn.innerHTML = theme === "dark" ? "&#9790; Dark" : "&#9728; Light";
+      } else {
+        btn.innerHTML = theme === "dark" ? "&#9790; UK Night" : "&#9728; UK Day";
+      }
+    }
+
+    function syncThemeWithLondon() {
+      if (state.manualTheme) return;
+      const hr = getLondonHour();
+      const autoTheme = (hr >= 6 && hr < 18) ? "light" : "dark";
+      applyTheme(autoTheme, false);
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      state.manualTheme = current === "dark" ? "light" : "dark";
+      applyTheme(state.manualTheme, true);
+    }
 
     function escapeHtml(str) {
       return String(str || "")
@@ -761,22 +968,13 @@
       return renderFallback(cat);
     }
 
-    function applyTheme(t) {
-      document.documentElement.setAttribute("data-theme", t);
-      document.getElementById("theme-toggle").innerHTML = t === "dark" ? "&#9728; Light" : "&#9790; Dark";
-      localStorage.setItem(THEME_KEY, t);
-    }
-
-    function toggleTheme() {
-      applyTheme((document.documentElement.getAttribute("data-theme") || "dark") === "dark" ? "light" : "dark");
-    }
-
     async function loadNews(forceRefresh = false) {
       const btn = document.getElementById("sync-btn");
       btn.disabled = true;
       btn.textContent = "Syncing...";
       state.loadingFeed = true;
       state.backendError = null;
+      render();
 
       try {
         const res = await fetch(`/api/news${forceRefresh ? "?refresh=1" : ""}`);
@@ -956,6 +1154,18 @@
       return state.articles.filter((a) => (a.category || "").toLowerCase() === cat.toLowerCase()).length;
     }
 
+    function renderSkeletons() {
+      return `
+        <div class="skeleton" style="height: 240px; margin-bottom: 24px;"></div>
+        <div class="menu-grid">
+          ${[1, 2, 3, 4, 5].map(() => `<div class="skeleton" style="height: 155px;"></div>`).join("")}
+        </div>
+        <div class="preview-strip">
+          ${[1, 2, 3].map(() => `<div class="skeleton" style="height: 290px;"></div>`).join("")}
+        </div>
+      `;
+    }
+
     function renderSidebarHtml() {
       const sorted = [...state.articles]
         .sort((a, b) => ((b.views || 0) + (b.commentCount || 0) * 60) - ((a.views || 0) + (a.commentCount || 0) * 60))
@@ -983,7 +1193,7 @@
         : "Checking feeds...";
 
       return `
-        <aside class="sidebar">
+        <aside class="sidebar anim-in" style="animation-delay: 120ms;">
           <section class="panel">
             <h3 class="panel-title"><span>&#128293; Trending Stories</span></h3>
             <div>${trendingHtml}</div>
@@ -1018,11 +1228,11 @@
       ];
 
       return `
-        <section class="welcome-hero">
+        <section class="welcome-hero anim-in" style="animation-delay: 0ms;">
           <div>
             <div class="welcome-kicker">
               <span class="pulse-dot"></span>
-              <span>${state.fetchedAt ? `Live Wire Synced ${new Date(state.fetchedAt).toLocaleTimeString()}` : "Live Roblox Newsroom"}</span>
+              <span>${escapeHtml(getLondonTimeLabel())} &bull; ${state.fetchedAt ? `Synced ${new Date(state.fetchedAt).toLocaleTimeString()}` : "Live Roblox Newsroom"}</span>
             </div>
             <h1 class="welcome-title">Welcome to BLOX DAILY.</h1>
             <p class="welcome-sub">
@@ -1054,14 +1264,14 @@
           </div>
         </section>
 
-        <div class="feed-header">
+        <div class="feed-header anim-in" style="animation-delay: 80ms;">
           <h2>Browse by Section</h2>
           <span style="font-size: 12.5px; color: var(--text-muted);">Pick a category to open</span>
         </div>
 
         <section class="menu-grid">
-          ${menuCards.map((m) => `
-            <div class="hub-card" onclick="selectCategory('${m.cat}')">
+          ${menuCards.map((m, idx) => `
+            <div class="hub-card anim-in" style="animation-delay: ${110 + idx * 55}ms;" onclick="selectCategory('${m.cat}')">
               <div>
                 <div class="hub-icon">${m.icon}</div>
                 <h3 class="hub-title" style="margin-top: 12px;">${m.title}</h3>
@@ -1069,20 +1279,20 @@
               </div>
               <div class="hub-foot">
                 <span>${countByCategory(m.cat)} stories</span>
-                <span>Open &rarr;</span>
+                <span class="hub-arrow">&rarr;</span>
               </div>
             </div>
           `).join("")}
         </section>
 
         ${topThree.length > 0 ? `
-          <div class="feed-header">
+          <div class="feed-header anim-in" style="animation-delay: 360ms;">
             <h2>Top Headlines Right Now</h2>
             <a style="color: var(--accent); font-size: 13px; font-weight: 700;" onclick="selectCategory('ALL')">View All News &rarr;</a>
           </div>
           <section class="preview-strip">
-            ${topThree.map((a) => `
-              <article class="card">
+            ${topThree.map((a, idx) => `
+              <article class="card anim-in" style="animation-delay: ${400 + idx * 65}ms;">
                 <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
                 <div class="card-body">
                   <div class="badges-row">
@@ -1115,21 +1325,20 @@
       const root = document.getElementById("app-root");
 
       if (state.backendError) {
-        root.innerHTML = `<div class="panel" style="border-color: rgba(239,68,68,0.5);"><strong>Backend Notice:</strong> ${escapeHtml(state.backendError)}</div>`;
+        root.innerHTML = `<div class="panel anim-in" style="border-color: rgba(239,68,68,0.5);"><strong>Backend Notice:</strong> ${escapeHtml(state.backendError)}</div>`;
         return;
       }
 
       if (state.loadingFeed && state.articles.length === 0) {
-        root.innerHTML = `<div class="panel">Loading latest Roblox newsroom...</div>`;
+        root.innerHTML = renderSkeletons();
         return;
       }
 
-      // READER VIEW
       if (state.activeArticle) {
         const a = state.activeArticle;
         root.innerHTML = `
           <div class="main-grid">
-            <div>
+            <div class="anim-in">
               <article class="reader">
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                   <button class="btn" onclick="state.activeArticle = null; render();">&larr; Back</button>
@@ -1187,13 +1396,11 @@
         return;
       }
 
-      // WELCOME MENU VIEW
       if (state.view === "menu") {
         root.innerHTML = renderMenuView();
         return;
       }
 
-      // FEED VIEW
       const filtered = getFiltered();
       const showBento = state.category === "ALL" && !state.search.trim() && filtered.length >= 3;
 
@@ -1210,7 +1417,7 @@
 
         bentoHtml = `
           <section class="bento-top">
-            <article class="hero-spotlight" onclick="openArticle('${escapeHtml(hero.id)}')">
+            <article class="hero-spotlight anim-in" style="animation-delay: 0ms;" onclick="openArticle('${escapeHtml(hero.id)}')">
               <div class="hero-bg">${renderMedia(hero)}</div>
               <div class="hero-overlay">
                 <div class="badges-row">
@@ -1230,8 +1437,8 @@
             </article>
 
             <div class="bento-side">
-              ${[sideOne, sideTwo].map((s) => `
-                <article class="mini-feature" onclick="openArticle('${escapeHtml(s.id)}')">
+              ${[sideOne, sideTwo].map((s, idx) => `
+                <article class="mini-feature anim-in" style="animation-delay: ${80 + idx * 70}ms;" onclick="openArticle('${escapeHtml(s.id)}')">
                   <div class="mini-media">${renderMedia(s)}</div>
                   <div class="mini-body">
                     <div>
@@ -1261,15 +1468,15 @@
         ${bentoHtml}
         <div class="main-grid">
           <div>
-            <div class="feed-header">
+            <div class="feed-header anim-in" style="animation-delay: 140ms;">
               <h2>${heading}</h2>
               <span style="font-size: 12.5px; color: var(--text-muted);">Showing ${visibleList.length} of ${list.length} stories</span>
             </div>
             ${visibleList.length === 0
-              ? `<div class="panel">No stories matched your filter. <a style="color: var(--accent); font-weight: 700;" onclick="selectCategory('ALL')">View all news</a></div>`
+              ? `<div class="panel anim-in">No stories matched your filter. <a style="color: var(--accent); font-weight: 700;" onclick="selectCategory('ALL')">View all news</a></div>`
               : `<div class="news-grid">
-                  ${visibleList.map((a) => `
-                    <article class="card">
+                  ${visibleList.map((a, idx) => `
+                    <article class="card anim-in" style="animation-delay: ${Math.min(idx, 10) * 45}ms;">
                       <div class="card-media" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
                       <div class="card-body">
                         <div class="badges-row">
@@ -1298,7 +1505,8 @@
       `;
     }
 
-    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    syncThemeWithLondon();
+    setInterval(syncThemeWithLondon, 60000);
     loadNews(false);
   </script>
 </body>
