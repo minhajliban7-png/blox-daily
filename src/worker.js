@@ -5,6 +5,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
+const CACHE_TTL_MS = 15 * 60 * 1000;
+
 function reply(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -36,21 +38,113 @@ function htmlToParagraphs(html) {
     .slice(0, 25);
 }
 
-function getRobloxImage(topic) {
-  const rawImage =
-    topic.image_url ||
-    topic.thumbnails?.[0]?.url ||
-    topic.post_stream?.posts?.[0]?.cooked?.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1];
-
-  if (!rawImage) return null;
-
-  try {
-    const imageUrl = new URL(rawImage, "https://devforum.roblox.com");
-    if (imageUrl.protocol !== "https:") return null;
-    return imageUrl.href;
-  } catch {
-    return null;
+function extractBestImageFromHtml(html) {
+  const matches = String(html || "").matchAll(/<img[^>]+src=["']([^"']+)["'][^>]*>/gi);
+  for (const m of matches) {
+    const tag = m[0];
+    const src = m[1];
+    if (!src) continue;
+    if (/class=["'][^"']*emoji/i.test(tag)) continue;
+    if (/\/images\/emoji|twemoji|avatar|site-icon/i.test(src)) continue;
+    try {
+      const u = new URL(src, "https://devforum.roblox.com");
+      if (u.protocol === "https:") return u.href;
+    } catch {}
   }
+  return null;
+}
+
+function getRobloxImage(topic) {
+  if (topic.image_url) {
+    try {
+      const u = new URL(topic.image_url, "https://devforum.roblox.com");
+      if (u.protocol === "https:") return u.href;
+    } catch {}
+  }
+  if (topic.thumbnails?.[0]?.url) {
+    try {
+      const u = new URL(topic.thumbnails[0].url, "https://devforum.roblox.com");
+      if (u.protocol === "https:") return u.href;
+    } catch {}
+  }
+  const cooked = topic.post_stream?.posts?.[0]?.cooked;
+  if (cooked) return extractBestImageFromHtml(cooked);
+  return null;
+}
+
+async function fetchEnrichedRobloxNews(db) {
+  const cached = await db
+    .prepare("SELECT payload_json, fetched_at FROM news_cache WHERE cache_key = ?")
+    .bind("roblox-v2")
+    .first();
+
+  if (cached && Date.now() - cached.fetched_at < CACHE_TTL_MS) {
+    return { articles: JSON.parse(cached.payload_json), ok: true };
+  }
+
+  const response = await fetch(
+    "https://devforum.roblox.com/c/updates/announcements/36.json",
+    {
+      headers: { "User-Agent": "BloxDailyBot/2.0", "Accept": "application/json" },
+      signal: AbortSignal.timeout(7000)
+    }
+  );
+  if (!response.ok) throw new Error("Roblox feed unavailable");
+
+  const data = await response.json();
+  const baseTopics = (data.topic_list?.topics || [])
+    .filter((t) => t.title && !t.title.startsWith("About the "))
+    .slice(0, 14);
+
+  const articles = baseTopics.map((topic) => ({
+    id: "roblox-" + topic.id,
+    topicId: topic.id,
+    title: topic.title,
+    imageUrl: getRobloxImage(topic),
+    category: "Updates",
+    author: "Roblox",
+    summary: decodeEntities(topic.excerpt || "Official Roblox announcement.").replace(/<[^>]+>/g, ""),
+    content: [decodeEntities(topic.excerpt || "Click to read the full announcement.")],
+    source: "Roblox Developer Forum",
+    sourceUrl: `https://devforum.roblox.com/t/${topic.slug}/${topic.id}`,
+    publishedAt: topic.created_at,
+    views: topic.views || 0,
+    commentCount: Math.max(0, (topic.posts_count || 1) - 1),
+    isCommunity: false
+  }));
+
+  // Fetch inside the top 10 announcements that don't have an image yet
+  const needImages = articles.filter((a) => !a.imageUrl).slice(0, 10);
+  await Promise.allSettled(
+    needImages.map(async (item) => {
+      const r = await fetch(`https://devforum.roblox.com/t/${item.topicId}.json`, {
+        headers: { "User-Agent": "BloxDailyBot/2.0", "Accept": "application/json" },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!r.ok) return;
+      const fullTopic = await r.json();
+      const img = getRobloxImage(fullTopic);
+      if (img) item.imageUrl = img;
+      const cooked = fullTopic.post_stream?.posts?.[0]?.cooked;
+      if (cooked) {
+        const paras = htmlToParagraphs(cooked);
+        if (paras[0]) item.summary = paras[0].slice(0, 220);
+      }
+    })
+  );
+
+  await db
+    .prepare(`
+      INSERT INTO news_cache (cache_key, payload_json, fetched_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(cache_key) DO UPDATE SET
+        payload_json = excluded.payload_json,
+        fetched_at = excluded.fetched_at
+    `)
+    .bind("roblox-v2", JSON.stringify(articles), Date.now())
+    .run();
+
+  return { articles, ok: true };
 }
 
 export default {
@@ -63,27 +157,35 @@ export default {
     }
 
     try {
-      await env.DB.prepare(`
-        CREATE TABLE IF NOT EXISTS stories (
-          id TEXT PRIMARY KEY,
-          title TEXT NOT NULL,
-          category TEXT NOT NULL,
-          author TEXT NOT NULL,
-          summary TEXT NOT NULL,
-          body TEXT NOT NULL,
-          publishedAt TEXT NOT NULL
-        )
-      `).run();
-
-      await env.DB.prepare(`
-        CREATE TABLE IF NOT EXISTS comments (
-          id TEXT PRIMARY KEY,
-          articleId TEXT NOT NULL,
-          author TEXT NOT NULL,
-          text TEXT NOT NULL,
-          createdAt TEXT NOT NULL
-        )
-      `).run();
+      await env.DB.batch([
+        env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS stories (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            category TEXT NOT NULL,
+            author TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            body TEXT NOT NULL,
+            publishedAt TEXT NOT NULL
+          )
+        `),
+        env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS comments (
+            id TEXT PRIMARY KEY,
+            articleId TEXT NOT NULL,
+            author TEXT NOT NULL,
+            text TEXT NOT NULL,
+            createdAt TEXT NOT NULL
+          )
+        `),
+        env.DB.prepare(`
+          CREATE TABLE IF NOT EXISTS news_cache (
+            cache_key TEXT PRIMARY KEY,
+            payload_json TEXT NOT NULL,
+            fetched_at INTEGER NOT NULL
+          )
+        `)
+      ]);
 
       if (path === "/api/news" && request.method === "GET") {
         const result = await env.DB.prepare(
@@ -103,34 +205,9 @@ export default {
         let robloxOk = false;
 
         try {
-          const response = await fetch(
-            "https://devforum.roblox.com/c/updates/announcements/36.json",
-            { headers: { "User-Agent": "BloxDailyBot/2.0", "Accept": "application/json" } }
-          );
-
-          if (!response.ok) throw new Error("Roblox feed unavailable");
-
-          const data = await response.json();
-
-          robloxArticles = (data.topic_list?.topics || [])
-            .filter((t) => t.title && !t.title.startsWith("About the "))
-            .map((topic) => ({
-              id: "roblox-" + topic.id,
-              title: topic.title,
-              imageUrl: getRobloxImage(topic),
-              category: "Updates",
-              author: "Roblox",
-              summary: decodeEntities(topic.excerpt || "Official Roblox announcement.").replace(/<[^>]+>/g, ""),
-              content: [decodeEntities(topic.excerpt || "Click to read the full announcement.")],
-              source: "Roblox Developer Forum",
-              sourceUrl: `https://devforum.roblox.com/t/${topic.slug}/${topic.id}`,
-              publishedAt: topic.created_at,
-              views: topic.views || 0,
-              commentCount: Math.max(0, (topic.posts_count || 1) - 1),
-              isCommunity: false
-            }));
-
-          robloxOk = true;
+          const feed = await fetchEnrichedRobloxNews(env.DB);
+          robloxArticles = feed.articles;
+          robloxOk = feed.ok;
         } catch {
           robloxOk = false;
         }
@@ -267,4 +344,3 @@ export default {
     }
   }
 };
-
