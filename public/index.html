@@ -228,7 +228,13 @@
       margin-bottom: 24px;
     }
 
-    .hero-art { min-height: 250px; cursor: pointer; overflow: hidden; }
+    .hero-art {
+      min-height: 250px;
+      max-height: 320px;
+      cursor: pointer;
+      overflow: hidden;
+      background: var(--surface-2);
+    }
 
     .hero-body {
       padding: 24px;
@@ -295,7 +301,7 @@
     }
 
     .card:hover { transform: translateY(-2px); border-color: rgba(59, 130, 246, 0.45); }
-    .card-art { height: 148px; cursor: pointer; overflow: hidden; }
+    .card-art { height: 175px; cursor: pointer; overflow: hidden; background: var(--surface-2); }
     .card-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
     .card-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.32; }
 
@@ -309,12 +315,59 @@
       color: var(--text-muted);
     }
 
+    .thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .fallback-cover {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #172554 0%, #1e3a8a 55%, #312e81 100%);
+      color: #ffffff;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .fallback-cover .fc-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 20px;
+      transform: rotate(-6deg);
+    }
+
+    .fallback-cover .fc-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
     .reader-card, .comment-box, .side-panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 20px;
       margin-bottom: 20px;
+    }
+
+    .reader-hero {
+      height: 280px;
+      border-radius: 14px;
+      overflow: hidden;
+      margin: 14px 0 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
     }
 
     .reader-title { margin: 12px 0 10px 0; font-size: 26px; font-weight: 800; line-height: 1.22; }
@@ -438,7 +491,7 @@
           <span class="search-icon">&#128269;</span>
           <input type="text" id="search-input" class="search-input" placeholder="Search live Roblox news..." oninput="handleSearch(this.value)" />
         </div>
-        <button class="btn" id="sync-btn" onclick="loadNews(true)">&#8635; Sync Sources</button>
+        <button class="btn" id="sync-btn" onclick="loadNews()">&#8635; Refresh</button>
         <button class="btn" id="theme-toggle" onclick="toggleTheme()">&#9728; Theme</button>
         <button class="btn btn-primary" onclick="openModal()">+ Submit Story</button>
       </div>
@@ -448,21 +501,22 @@
   <div class="subbar">
     <div class="pill-group" id="category-pills">
       <button class="pill active" data-cat="ALL" onclick="selectCategory('ALL')">All News</button>
+      <button class="pill" data-cat="Updates" onclick="selectCategory('Updates')">Roblox Updates</button>
       <button class="pill" data-cat="AI" onclick="selectCategory('AI')">AI &amp; Build</button>
-      <button class="pill" data-cat="STUDIO" onclick="selectCategory('STUDIO')">Studio &amp; Engine</button>
-      <button class="pill" data-cat="GAMES" onclick="selectCategory('GAMES')">Games &amp; Press</button>
+      <button class="pill" data-cat="STUDIO" onclick="selectCategory('STUDIO')">Studio</button>
+      <button class="pill" data-cat="GAMES" onclick="selectCategory('GAMES')">Games</button>
       <button class="pill" data-cat="PLATFORM" onclick="selectCategory('PLATFORM')">Platform</button>
     </div>
 
     <div class="live-ticker">
       <span class="pulse-dot"></span>
-      <span id="sync-status">Connecting to Cloudflare Worker...</span>
+      <span id="sync-status">Connecting to BLOX DAILY...</span>
     </div>
   </div>
 
   <div class="container">
     <main id="main-col">
-      <div class="side-panel">Loading live Roblox news from official sources...</div>
+      <div class="side-panel">Loading live Roblox news...</div>
     </main>
 
     <aside class="sidebar">
@@ -472,7 +526,7 @@
       </section>
 
       <section class="side-panel">
-        <h3 class="side-title"><span>&#128225; Auto-News Sources</span></h3>
+        <h3 class="side-title"><span>&#128225; News Sources</span></h3>
         <div id="sources-list" style="font-size: 13px; color: var(--text-muted);">Checking feeds...</div>
       </section>
     </aside>
@@ -488,9 +542,9 @@
         <input type="text" id="new-title" class="field" placeholder="Headline" maxlength="140" required />
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <select id="new-cat" class="field">
+            <option value="GAMES">Games</option>
             <option value="AI">AI &amp; Build</option>
-            <option value="STUDIO">Studio &amp; Engine</option>
-            <option value="GAMES">Games &amp; Press</option>
+            <option value="STUDIO">Studio</option>
             <option value="PLATFORM">Platform</option>
           </select>
           <input type="text" id="new-author" class="field" placeholder="Your Username" maxlength="40" required />
@@ -537,36 +591,27 @@
       }
     }
 
-    function renderArtSvg(art) {
-      const palettes = {
-        ai_build: ["#1e1b4b", "#3b82f6", "#8b5cf6"],
-        studio_motion: ["#0f172a", "#1d4ed8", "#38bdf8"],
-        dti_winter: ["#831843", "#db2777", "#60a5fa"],
-        cloud_play: ["#064e3b", "#0284c7", "#34d399"]
-      };
-      const [c1, c2, c3] = palettes[art] || palettes.studio_motion;
+    function renderFallback(label) {
       return `
-        <svg viewBox="0 0 400 220" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="grad-${art}" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="${c1}"/><stop offset="60%" stop-color="${c2}"/><stop offset="100%" stop-color="${c3}"/>
-            </linearGradient>
-          </defs>
-          <rect width="400" height="220" fill="url(#grad-${art})"/>
-          <circle cx="330" cy="40" r="70" fill="rgba(255,255,255,0.1)"/>
-          <circle cx="70" cy="190" r="60" fill="rgba(255,255,255,0.08)"/>
-          <rect x="45" y="55" width="310" height="110" rx="16" fill="rgba(15,23,42,0.45)" stroke="rgba(255,255,255,0.22)"/>
-          <rect x="68" y="82" width="160" height="14" rx="7" fill="rgba(255,255,255,0.82)"/>
-          <rect x="68" y="108" width="240" height="10" rx="5" fill="rgba(255,255,255,0.45)"/>
-          <rect x="68" y="128" width="180" height="10" rx="5" fill="rgba(255,255,255,0.35)"/>
-        </svg>
+        <div class="fallback-cover">
+          <div class="fc-logo">B</div>
+          <div class="fc-label">${escapeHtml(label || "BLOX DAILY")}</div>
+        </div>
       `;
+    }
+
+    function renderMedia(a) {
+      const label = a ? (a.isCommunity ? "Community Story" : (a.category || "Roblox News")) : "BLOX DAILY";
+      if (a && a.imageUrl) {
+        return `<img class="thumb-img" src="${escapeHtml(a.imageUrl)}" alt="${escapeHtml(a.title)}" loading="lazy" onerror="this.parentElement.innerHTML = renderFallback('${escapeHtml(label)}')" />`;
+      }
+      return renderFallback(label);
     }
 
     function getBadgeClass(a) {
       if (a.isCommunity) return "badge-community";
       if (a.category === "AI") return "badge-ai";
-      if (a.category === "STUDIO") return "badge-studio";
+      if (a.category === "STUDIO" || a.category === "Updates") return "badge-studio";
       if (a.category === "GAMES") return "badge-games";
       return "badge-platform";
     }
@@ -581,7 +626,7 @@
       applyTheme((document.documentElement.getAttribute("data-theme") || "dark") === "dark" ? "light" : "dark");
     }
 
-    async function loadNews(forceRefresh = false) {
+    async function loadNews() {
       const syncBtn = document.getElementById("sync-btn");
       syncBtn.disabled = true;
       syncBtn.textContent = "Syncing...";
@@ -589,28 +634,29 @@
       state.backendError = null;
 
       try {
-        const res = await fetch(`/api/news${forceRefresh ? "?refresh=1" : ""}`);
+        const res = await fetch("/api/news");
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         state.articles = data.articles || [];
         state.sourcesStatus = data.sourcesStatus || [];
         state.fetchedAt = data.fetchedAt;
       } catch (err) {
-        state.backendError = err.message.includes("D1")
-          ? err.message
-          : "Could not reach /api/news. Deploy this repository via Cloudflare Workers on dash.cloudflare.com (not as plain static files).";
+        state.backendError = err.message || "Could not load /api/news.";
       } finally {
         state.loadingFeed = false;
         syncBtn.disabled = false;
-        syncBtn.innerHTML = "&#8635; Sync Sources";
+        syncBtn.innerHTML = "&#8635; Refresh";
         render();
       }
     }
 
     async function openArticle(id) {
       window.scrollTo({ top: 0, behavior: "smooth" });
-      const preview = state.articles.find((a) => a.id === id) || { id, title: "Loading...", content: [] };
-      preview.views = (preview.views || 0) + 1;
+      const preview = state.articles.find((a) => a.id === id) || { id, title: "Article", content: [] };
+      const fallbackContent = (preview.content && preview.content.length)
+        ? preview.content
+        : [preview.summary || "Click the button below to read the full announcement."];
+
       state.activeArticle = { ...preview, content: ["Loading full story..."] };
       state.activeComments = [];
       render();
@@ -622,14 +668,20 @@
         ]);
         if (artRes.ok) {
           const full = await artRes.json();
-          state.activeArticle = { ...preview, ...full };
+          state.activeArticle = {
+            ...preview,
+            ...full,
+            content: (full.content && full.content.length) ? full.content : fallbackContent
+          };
+        } else {
+          state.activeArticle = { ...preview, content: fallbackContent };
         }
         if (comRes.ok) {
           const comData = await comRes.json();
           state.activeComments = comData.comments || [];
         }
       } catch {
-        state.activeArticle.content = [preview.summary || "Unable to load full story."];
+        state.activeArticle = { ...preview, content: fallbackContent };
       }
       render();
     }
@@ -656,7 +708,7 @@
         if (match) match.commentCount = (match.commentCount || 0) + 1;
         render();
       } catch (err) {
-        alert("Could not save shared comment: " + err.message);
+        alert("Could not save comment: " + err.message);
       } finally {
         btn.disabled = false;
       }
@@ -684,10 +736,18 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Failed to publish story");
-        state.articles.unshift({ ...data.story, commentCount: 0 });
+        const created = {
+          ...data.story,
+          content: [data.story.body],
+          source: "BLOX DAILY Community",
+          isCommunity: true,
+          views: 0,
+          commentCount: 0
+        };
+        state.articles.unshift(created);
         e.target.reset();
         closeModal();
-        openArticle(data.story.id);
+        openArticle(created.id);
       } catch (err) {
         alert("Could not publish story: " + err.message);
       } finally {
@@ -722,9 +782,9 @@
     function getFiltered() {
       const q = state.search.trim().toLowerCase();
       return state.articles.filter((a) => {
-        const catOk = state.category === "ALL" || a.category === state.category;
+        const catOk = state.category === "ALL" || (a.category || "").toLowerCase() === state.category.toLowerCase();
         const qOk = !q ||
-          a.title.toLowerCase().includes(q) ||
+          (a.title || "").toLowerCase().includes(q) ||
           (a.summary || "").toLowerCase().includes(q) ||
           (a.source || "").toLowerCase().includes(q) ||
           (a.author || "").toLowerCase().includes(q);
@@ -741,7 +801,7 @@
       }
 
       if (state.loadingFeed && state.articles.length === 0) {
-        main.innerHTML = `<div class="side-panel">Fetching latest Roblox news &amp; shared database...</div>`;
+        main.innerHTML = `<div class="side-panel">Loading live Roblox news...</div>`;
         return;
       }
 
@@ -751,23 +811,24 @@
           <article class="reader-card">
             <button class="btn" onclick="state.activeArticle = null; render();">&larr; Back to Live Feed</button>
             <h1 class="reader-title">${escapeHtml(a.title)}</h1>
-            <div class="meta-row" style="margin-bottom: 18px;">
+            <div class="meta-row">
               <span class="badge ${getBadgeClass(a)}">${escapeHtml(a.isCommunity ? "COMMUNITY" : a.category)}</span>
               <span>By <strong>${escapeHtml(a.author)}</strong></span>
               <span>&bull;</span>
-              <span>${escapeHtml(a.source || "Blox Daily")}</span>
+              <span>${escapeHtml(a.source || "BLOX DAILY")}</span>
               <span>&bull;</span>
               <span>${formatDate(a.publishedAt)}</span>
               <span>&bull;</span>
               <span>${(a.views || 0).toLocaleString()} views</span>
             </div>
+            <div class="reader-hero">${renderMedia(a)}</div>
             <div class="reader-content">
               ${(a.content || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("")}
             </div>
             ${a.sourceUrl ? `
               <div style="margin-top: 18px;">
                 <a href="${escapeHtml(a.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                  Open Original Source &nearr;
+                  Open Original Announcement &nearr;
                 </a>
               </div>
             ` : ""}
@@ -787,7 +848,7 @@
               ? `<p style="color: var(--text-muted); margin: 0;">No comments yet. Be the first to reply!</p>`
               : state.activeComments.map((c) => `
                 <div class="comment-item">
-                  <div class="avatar-circle">${escapeHtml(c.author.charAt(0).toUpperCase())}</div>
+                  <div class="avatar-circle">${escapeHtml((c.author || "B").charAt(0).toUpperCase())}</div>
                   <div>
                     <div style="font-size: 12px; margin-bottom: 3px;">
                       <strong>${escapeHtml(c.author)}</strong>
@@ -812,18 +873,18 @@
       if (hero) {
         html += `
           <section class="hero-card">
-            <div class="hero-art" onclick="openArticle('${escapeHtml(hero.id)}')">${renderArtSvg(hero.art)}</div>
+            <div class="hero-art" onclick="openArticle('${escapeHtml(hero.id)}')">${renderMedia(hero)}</div>
             <div class="hero-body">
               <div>
                 <div class="meta-row">
                   <span class="badge ${getBadgeClass(hero)}">${escapeHtml(hero.isCommunity ? "COMMUNITY" : hero.category)}</span>
-                  <span>${escapeHtml(hero.source || "Blox Daily")}</span>
+                  <span>${escapeHtml(hero.source || "BLOX DAILY")}</span>
                 </div>
                 <h1 class="hero-title"><a onclick="openArticle('${escapeHtml(hero.id)}')">${escapeHtml(hero.title)}</a></h1>
                 <p class="summary">${escapeHtml(hero.summary)}</p>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span class="meta-row">${formatDate(hero.publishedAt)} &bull; ${hero.commentCount || 0} comments</span>
+                <span class="meta-row">${formatDate(hero.publishedAt)} &bull; ${(hero.views || 0).toLocaleString()} views</span>
                 <button class="btn btn-primary" onclick="openArticle('${escapeHtml(hero.id)}')">Read Full Story &rarr;</button>
               </div>
             </div>
@@ -833,23 +894,23 @@
 
       html += `
         <div class="section-head">
-          <h2>${state.search.trim() ? `Search: "${escapeHtml(state.search.trim())}"` : "Latest Auto-Synced Roblox News"}</h2>
+          <h2>${state.search.trim() ? `Search: "${escapeHtml(state.search.trim())}"` : "Latest Roblox News"}</h2>
           <span style="font-size: 12px; color: var(--text-muted);">${list.length} stories</span>
         </div>
         <div class="news-grid">
           ${list.map((a) => `
             <article class="card">
-              <div class="card-art" onclick="openArticle('${escapeHtml(a.id)}')">${renderArtSvg(a.art)}</div>
+              <div class="card-art" onclick="openArticle('${escapeHtml(a.id)}')">${renderMedia(a)}</div>
               <div class="card-body">
                 <div class="meta-row">
                   <span class="badge ${getBadgeClass(a)}">${escapeHtml(a.isCommunity ? "COMMUNITY" : a.category)}</span>
-                  <span>${escapeHtml(a.source || "Blox Daily")}</span>
+                  <span>${escapeHtml(a.source || "BLOX DAILY")}</span>
                 </div>
                 <h3 class="card-title"><a onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a></h3>
                 <p class="summary" style="font-size: 13px;">${escapeHtml(a.summary)}</p>
                 <div class="card-footer">
                   <span>${formatDate(a.publishedAt)}</span>
-                  <span>${a.commentCount || 0} comments</span>
+                  <span>${(a.views || 0).toLocaleString()} views</span>
                 </div>
               </div>
             </article>
@@ -862,7 +923,7 @@
 
     function renderSidebar() {
       const sorted = [...state.articles]
-        .sort((a, b) => ((b.views || 0) + (b.commentCount || 0) * 50) - ((a.views || 0) + (a.commentCount || 0) * 50))
+        .sort((a, b) => (b.views || 0) - (a.views || 0))
         .slice(0, 5);
 
       document.getElementById("trending-list").innerHTML = sorted.length
@@ -871,7 +932,7 @@
             <span class="rank-num">0${i + 1}</span>
             <div>
               <a class="trending-link" onclick="openArticle('${escapeHtml(a.id)}')">${escapeHtml(a.title)}</a>
-              <div class="meta-row">${escapeHtml(a.source || "Blox Daily")} &bull; ${(a.views || 0).toLocaleString()} views</div>
+              <div class="meta-row">${escapeHtml(a.source || "BLOX DAILY")} &bull; ${(a.views || 0).toLocaleString()} views</div>
             </div>
           </div>
         `).join("")
@@ -893,9 +954,9 @@
       });
       const el = document.getElementById("sync-status");
       if (state.backendError) {
-        el.textContent = "Backend disconnected";
+        el.textContent = "Backend error";
       } else if (state.fetchedAt) {
-        el.textContent = `Auto-synced at ${new Date(state.fetchedAt).toLocaleTimeString()}`;
+        el.textContent = `Updated at ${new Date(state.fetchedAt).toLocaleTimeString()}`;
       }
     }
 
@@ -906,7 +967,7 @@
     }
 
     applyTheme(localStorage.getItem(THEME_KEY) || "dark");
-    loadNews(false);
+    loadNews();
   </script>
 </body>
 </html>
