@@ -7,7 +7,7 @@ const corsHeaders = {
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
-const META_CACHE_KEY = "sync-meta-v3";
+const META_CACHE_KEY = "sync-meta-v4";
 const ALLOWED_CATEGORIES = new Set(["Official", "Games", "Community", "Industry"]);
 
 const BLOCKED_WORDS = [
@@ -25,10 +25,9 @@ const BLOCKED_PHRASES = [
   "bit.ly/"
 ];
 
-// Must mention Roblox + an actual news/platform/event keyword (not just gameplay)
 const ROBLOX_ENTITY_REGEX = /\b(roblox|robux|devforum|rdc|david baszucki)\b/i;
-const NEWS_SIGNAL_REGEX = /\b(news|update|updates|announcement|announced|breaking|just|changed|change|removed|remove|added|add|banned|ban|deleted|shutdown|shutting down|drama|situation|controversy|leak|leaked|policy|safety|age check|ai|hack|hacked|outage|down|official|feature|lawsuit|sued|ceo|statement|warning|scam|slop|event|the hunt|egg hunt|fixing|ruined|mistake)\b/i;
-const GAMEPLAY_ONLY_REGEX = /\b(roleplay|funny moments|24 hours|100 days|trolling|hide and seek|try not to laugh|let'?s play)\b/i;
+const NEWS_SIGNAL_REGEX = /\b(news|update|updates|announcement|announced|breaking|just|changed|change|removed|remove|added|add|banned|ban|deleted|shutdown|shutting down|drama|situation|controversy|leak|leaked|policy|safety|age check|ai|hack|hacked|outage|down|official|feature|lawsuit|sued|ceo|statement|warning|scam|slop|event|the hunt|egg hunt|fixing|ruined|mistake|exposed|returning|returns|confirm|confirmed)\b/i;
+const GAMEPLAY_ONLY_REGEX = /\b(roleplay|funny moments|24 hours|100 days|trolling|hide and seek|try not to laugh|let'?s play|nothing got cleaned)\b/i;
 
 function reply(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -173,7 +172,7 @@ function classifyHeadline(title, defaultCategory) {
   if (/(earnings|stock|rblx|acquisition|acquires|partnership|partner|revenue|investor|ceo|ipo|valuation|studio raises|business|brand integration)/.test(lower)) {
     return "Industry";
   }
-  if (/(creator|community|youtuber|streamer|devforum|ugc|developer awards|innovation awards|contest|kreekcraft|flamingo|thinknoodles|itsfunneh|inquisitormaster)/.test(lower)) {
+  if (/(creator|community|youtuber|streamer|devforum|ugc|developer awards|innovation awards|contest|kreekcraft|flamingo|thinknoodles|itsfunneh|inquisitormaster|sharkblox|chizeled|parlo|reddit)/.test(lower)) {
     return "Community";
   }
   if (/(update|patch|codes|event|season|winter|halloween|easter|release|experience|simulator|dress to impress|blox fruits|adopt me|piggy|bedwars)/.test(lower)) {
@@ -191,7 +190,7 @@ function isWithinSixMonths(isoDate) {
 // 1. Roblox DevForum JSON
 async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   const res = await fetch(url, {
-    headers: { "User-Agent": "BloxDailyBot/4.0", "Accept": "application/json" },
+    headers: { "User-Agent": "BloxDailyBot/5.0", "Accept": "application/json" },
     signal: AbortSignal.timeout(7000)
   });
   if (!res.ok) throw new Error(`DevForum HTTP ${res.status}`);
@@ -218,9 +217,9 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   }));
 
   await Promise.allSettled(
-    items.slice(0, 5).map(async (item) => {
+    items.slice(0, 4).map(async (item) => {
       const r = await fetch(`https://devforum.roblox.com/t/${item.topicId}.json`, {
-        headers: { "User-Agent": "BloxDailyBot/4.0", "Accept": "application/json" },
+        headers: { "User-Agent": "BloxDailyBot/5.0", "Accept": "application/json" },
         signal: AbortSignal.timeout(4500)
       });
       if (!r.ok) return;
@@ -241,53 +240,7 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   return items.filter((i) => isWithinSixMonths(i.publishedAt));
 }
 
-// 2. Official Roblox Blog RSS
-async function fetchRobloxBlog() {
-  const res = await fetch("https://blog.roblox.com/feed/", {
-    headers: { "User-Agent": "BloxDailyBot/4.0" },
-    signal: AbortSignal.timeout(7000)
-  });
-  if (!res.ok) throw new Error(`Blog HTTP ${res.status}`);
-  const xml = await res.text();
-  const blocks = xml.match(/<item>([\s\S]*?)<\/item>/gi) || [];
-  const items = [];
-
-  for (const block of blocks.slice(0, 8)) {
-    const getTag = (tag) => {
-      const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
-      return m ? m[1] : "";
-    };
-    const title = stripTags(getTag("title"));
-    const link = stripTags(getTag("link"));
-    const pubDate = stripTags(getTag("pubDate"));
-    const rawDesc = getTag("content:encoded") || getTag("description");
-    const paras = htmlToParagraphs(decodeEntities(rawDesc));
-    const imgMatch = decodeEntities(rawDesc).match(/<img[^>]+src=["']([^"']+)["']/i);
-    const imageUrl = imgMatch && /^https:\/\//i.test(imgMatch[1]) ? imgMatch[1] : null;
-
-    if (!title || !/^https?:\/\//i.test(link)) continue;
-    const publishedAt = pubDate ? new Date(pubDate).toISOString() : new Date().toISOString();
-    if (!isWithinSixMonths(publishedAt)) continue;
-
-    items.push({
-      id: `blog-${hashString(link)}`,
-      title,
-      imageUrl,
-      category: classifyHeadline(title, "Official"),
-      sourceType: "official",
-      author: "Roblox Blog",
-      summary: pickBestSummary(paras, "Official post from the Roblox Blog."),
-      content: paras.length ? paras : ["Read the full post on the Official Roblox Blog."],
-      source: "Official Roblox Blog",
-      sourceUrl: link,
-      publishedAt,
-      views: 600
-    });
-  }
-  return items;
-}
-
-// 3. YouTube Creator News Filter (ONLY actual Roblox news videos, never random gameplay)
+// 2. YouTube News Channels + Creators (Strictly Roblox news, NO Shorts, NO gameplay)
 async function resolveYouTubeChannelId(db, handleOrId) {
   if (/^UC[\w-]{20,}$/.test(handleOrId)) return handleOrId;
 
@@ -299,7 +252,7 @@ async function resolveYouTubeChannelId(db, handleOrId) {
   if (cached?.payload_json) return cached.payload_json;
 
   const res = await fetch(`https://www.youtube.com/${handleOrId}`, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; BloxDailyBot/4.0)" },
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; BloxDailyBot/5.0)" },
     signal: AbortSignal.timeout(5000)
   });
   if (!res.ok) return null;
@@ -320,21 +273,24 @@ async function resolveYouTubeChannelId(db, handleOrId) {
   return match[1];
 }
 
-function isRobloxNewsVideo(title, descLines) {
+function isRobloxNewsVideo(title, descLines, isDedicatedNewsChannel = false) {
   const topDesc = descLines.join(" ").slice(0, 220);
   const combined = `${title} ${topDesc}`;
   if (GAMEPLAY_ONLY_REGEX.test(title) && !/\b(news|update|announcement)\b/i.test(title)) {
     return false;
   }
+  if (isDedicatedNewsChannel) {
+    return ROBLOX_ENTITY_REGEX.test(combined) || NEWS_SIGNAL_REGEX.test(title);
+  }
   return ROBLOX_ENTITY_REGEX.test(combined) && NEWS_SIGNAL_REGEX.test(combined);
 }
 
-async function fetchYouTubeFeed(db, handleOrId, label, category, newsFilter = true) {
+async function fetchYouTubeFeed(db, handleOrId, label, category, isDedicatedNewsChannel = false) {
   const channelId = await resolveYouTubeChannelId(db, handleOrId);
   if (!channelId) throw new Error(`Could not resolve ${label}`);
 
   const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
-    headers: { "User-Agent": "BloxDailyBot/4.0" },
+    headers: { "User-Agent": "BloxDailyBot/5.0" },
     signal: AbortSignal.timeout(6000)
   });
   if (!res.ok) throw new Error(`YouTube HTTP ${res.status}`);
@@ -365,8 +321,8 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, newsFilter = tr
       .filter((l) => l.length > 0 && !/^https?:\/\/\S+$/i.test(l))
       .slice(0, 8);
 
-    if (!title || !link || !isWithinSixMonths(publishedAt)) continue;
-    if (newsFilter && !isRobloxNewsVideo(title, descLines)) continue;
+    if (!title || !link || link.includes("/shorts/") || !isWithinSixMonths(publishedAt)) continue;
+    if (!isRobloxNewsVideo(title, descLines, isDedicatedNewsChannel)) continue;
 
     const summary = descLines[0]
       ? descLines[0].slice(0, 210)
@@ -393,11 +349,72 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, newsFilter = tr
   return items;
 }
 
-// 4. Google News RSS
+// 3. Reddit (r/roblox + r/robloxgamedev) — filtered for real news/updates/discussions
+async function fetchRedditFeed(subreddit, sourceLabel, defaultCategory) {
+  const res = await fetch(`https://www.reddit.com/r/${subreddit}/hot.json?limit=25`, {
+    headers: { "User-Agent": "web:blox-daily:v5.0 (by /u/bloxdaily)" },
+    signal: AbortSignal.timeout(6000)
+  });
+  if (!res.ok) throw new Error(`Reddit HTTP ${res.status}`);
+  const data = await res.json();
+  const children = data?.data?.children || [];
+  const items = [];
+
+  for (const c of children) {
+    const p = c?.data;
+    if (!p || p.stickied || p.over_18 || !p.title) continue;
+
+    const flair = String(p.link_flair_text || "").toLowerCase();
+    if (/meme|shitpost|avatar|art|creation|showcase|help|question/.test(flair)) continue;
+
+    const isNewsPost =
+      /news|update|announcement|discussion|meta|drama|official|psa/.test(flair) ||
+      (p.score >= 40 && NEWS_SIGNAL_REGEX.test(p.title));
+
+    if (!isNewsPost) continue;
+
+    const publishedAt = new Date((p.created_utc || Date.now() / 1000) * 1000).toISOString();
+    if (!isWithinSixMonths(publishedAt)) continue;
+
+    let imageUrl = null;
+    const previewUrl = p.preview?.images?.[0]?.source?.url;
+    if (previewUrl) {
+      imageUrl = sanitizeImageUrl(decodeEntities(previewUrl));
+    } else if (/\.(jpg|jpeg|png|webp)(\?.*)?$/i.test(p.url || "")) {
+      imageUrl = sanitizeImageUrl(p.url);
+    }
+
+    const bodyText = decodeEntities(p.selftext || "").trim();
+    const paras = bodyText
+      ? bodyText.split(/\n{2,}/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 12)
+      : [`Community news discussion on r/${subreddit} (${p.score || 0} upvotes, ${p.num_comments || 0} comments).`];
+
+    items.push({
+      id: `rd-${p.id}`,
+      title: decodeEntities(p.title),
+      imageUrl,
+      category: classifyHeadline(p.title, defaultCategory),
+      sourceType: "reporting",
+      author: `u/${p.author || "redditor"}`,
+      summary: (paras[0] || `Top discussion on r/${subreddit}.`).slice(0, 210),
+      content: paras,
+      source: sourceLabel,
+      sourceUrl: `https://www.reddit.com${p.permalink}`,
+      publishedAt,
+      views: Math.max(200, (p.score || 0) * 5)
+    });
+
+    if (items.length >= 10) break;
+  }
+
+  return items;
+}
+
+// 4. Google News RSS (Press, Viral/TikTok trends, Games & Industry)
 async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
   const res = await fetch(rssUrl, {
-    headers: { "User-Agent": "BloxDailyBot/4.0" },
+    headers: { "User-Agent": "BloxDailyBot/5.0" },
     signal: AbortSignal.timeout(7000)
   });
   if (!res.ok) throw new Error(`RSS HTTP ${res.status}`);
@@ -473,7 +490,7 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     return JSON.parse(metaRow.payload_json);
   }
 
-  // First time v3 runs, clear old unfiltered gameplay YouTube entries
+  // First time v4 runs, clear old YouTube entries so Shorts/old videos are removed
   if (!metaRow) {
     await db.prepare("DELETE FROM news_articles WHERE id LIKE 'yt-%'").run();
   }
@@ -481,30 +498,38 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
   const results = await Promise.allSettled([
     fetchDevForumFeed("https://devforum.roblox.com/c/updates/announcements/36.json", "Roblox Announcements", "Official"),
     fetchDevForumFeed("https://devforum.roblox.com/c/updates.json", "Roblox Platform Updates", "Official"),
-    fetchRobloxBlog(),
-    fetchYouTubeFeed(db, "UCxsk7hqE_CwZWGEJEkGanbA", "KreekCraft", "Community", true),
-    fetchYouTubeFeed(db, "@flamingo", "Flamingo", "Community", true),
-    fetchYouTubeFeed(db, "UChd1FPXykD4pust3ljzq6hQ", "Thinknoodles", "Community", true),
-    fetchYouTubeFeed(db, "@ItsFunneh", "ItsFunneh", "Community", true),
-    fetchYouTubeFeed(db, "@InquisitorMaster", "InquisitorMaster", "Community", true),
+    fetchYouTubeFeed(db, "@SharkBlox", "SharkBlox", "Community", true),
+    fetchYouTubeFeed(db, "@Chizeled", "Chizeled", "Community", true),
+    fetchYouTubeFeed(db, "@Parlo", "Parlo", "Community", true),
+    fetchYouTubeFeed(db, "UCxsk7hqE_CwZWGEJEkGanbA", "KreekCraft", "Community", false),
+    fetchYouTubeFeed(db, "@flamingo", "Flamingo", "Community", false),
+    fetchYouTubeFeed(db, "UChd1FPXykD4pust3ljzq6hQ", "Thinknoodles", "Community", false),
+    fetchYouTubeFeed(db, "@ItsFunneh", "ItsFunneh", "Community", false),
+    fetchYouTubeFeed(db, "@InquisitorMaster", "InquisitorMaster", "Community", false),
     fetchYouTubeFeed(db, "@Roblox", "Roblox YouTube", "Official", false),
+    fetchRedditFeed("roblox", "Reddit r/roblox", "Community"),
+    fetchRedditFeed("robloxgamedev", "Reddit r/robloxgamedev", "Industry"),
     fetchGoogleNewsRss("Roblox game update OR event OR release when:14d", "Games", "Gaming Press"),
-    fetchGoogleNewsRss("Roblox KreekCraft OR Flamingo OR creator OR community when:21d", "Community", "Creator Press"),
+    fetchGoogleNewsRss("Roblox TikTok OR viral OR KreekCraft OR creator news when:21d", "Community", "Creator Press"),
     fetchGoogleNewsRss("Roblox studio OR partnership OR business OR stock when:21d", "Industry", "Industry Press")
   ]);
 
   const names = [
     "Official Announcements",
     "Platform Updates",
-    "Official Roblox Blog",
+    "SharkBlox News (YT)",
+    "Chizeled News (YT)",
+    "Parlo News (YT)",
     "KreekCraft News (YT)",
     "Flamingo News (YT)",
     "Thinknoodles News (YT)",
     "ItsFunneh News (YT)",
     "InquisitorMaster News (YT)",
     "Roblox Official (YT)",
+    "Reddit r/roblox",
+    "Reddit r/robloxgamedev",
     "Roblox Games Press",
-    "Creator & Community Press",
+    "Viral & Creator Press",
     "Industry & Business Press"
   ];
 
