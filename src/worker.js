@@ -132,6 +132,7 @@ if (path === "/api/news" && request.method === "GET") {
     return reply({
       id,
       title: topic.title,
+       imageUrl: getRobloxImage(topic),
       category: "Updates",
       author: "Roblox",
       summary: topic.excerpt || "",
