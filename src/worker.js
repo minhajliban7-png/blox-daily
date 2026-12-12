@@ -7,6 +7,7 @@ const corsHeaders = {
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
+const META_CACHE_KEY = "sync-meta-v2";
 const ALLOWED_CATEGORIES = new Set(["Official", "Games", "Community", "Industry"]);
 
 const BLOCKED_WORDS = [
@@ -23,6 +24,8 @@ const BLOCKED_PHRASES = [
   "t.me/",
   "bit.ly/"
 ];
+
+const ROBLOX_TOPIC_REGEX = /\b(roblox|robux|blox|obby|brookhaven|adopt me|dress to impress|dti|blox fruits|doors|dandy'?s world|mm2|murder mystery|piggy|royale high|pet simulator|jailbreak|natural disaster|tower of hell|grow a garden|admin|robloxian)\b/i;
 
 function reply(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -167,7 +170,7 @@ function classifyHeadline(title, defaultCategory) {
   if (/(earnings|stock|rblx|acquisition|acquires|partnership|partner|revenue|investor|ceo|ipo|valuation|studio raises|business|brand integration)/.test(lower)) {
     return "Industry";
   }
-  if (/(creator|community|youtuber|streamer|devforum|ugc|developer awards|innovation awards|contest|kreekcraft)/.test(lower)) {
+  if (/(creator|community|youtuber|streamer|devforum|ugc|developer awards|innovation awards|contest|kreekcraft|flamingo|thinknoodles|itsfunneh|inquisitormaster)/.test(lower)) {
     return "Community";
   }
   if (/(update|patch|codes|event|season|winter|halloween|easter|release|experience|simulator|dress to impress|blox fruits|adopt me|piggy|bedwars)/.test(lower)) {
@@ -212,7 +215,7 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   }));
 
   await Promise.allSettled(
-    items.slice(0, 6).map(async (item) => {
+    items.slice(0, 5).map(async (item) => {
       const r = await fetch(`https://devforum.roblox.com/t/${item.topicId}.json`, {
         headers: { "User-Agent": "BloxDailyBot/4.0", "Accept": "application/json" },
         signal: AbortSignal.timeout(4500)
@@ -281,9 +284,17 @@ async function fetchRobloxBlog() {
   return items;
 }
 
-// 3. YouTube Creator & Official Channel Atom Feeds (Free, no API key)
-async function resolveYouTubeChannelId(handleOrId) {
+// 3. YouTube Creator & Official Channel Atom Feeds (up to 10 Roblox-only videos per creator)
+async function resolveYouTubeChannelId(db, handleOrId) {
   if (/^UC[\w-]{20,}$/.test(handleOrId)) return handleOrId;
+
+  const cacheKey = `yt-cid-${handleOrId.toLowerCase()}`;
+  const cached = await db
+    .prepare("SELECT payload_json FROM news_cache WHERE cache_key = ?")
+    .bind(cacheKey)
+    .first();
+  if (cached?.payload_json) return cached.payload_json;
+
   const res = await fetch(`https://www.youtube.com/${handleOrId}`, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; BloxDailyBot/4.0)" },
     signal: AbortSignal.timeout(5000)
@@ -292,11 +303,28 @@ async function resolveYouTubeChannelId(handleOrId) {
   const html = await res.text();
   const match = html.match(/"externalId"\s*:\s*"(UC[\w-]{20,})"/) ||
                 html.match(/channel_id=(UC[\w-]{20,})/);
-  return match ? match[1] : null;
+  if (!match) return null;
+
+  await db
+    .prepare(`
+      INSERT INTO news_cache (cache_key, payload_json, fetched_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(cache_key) DO UPDATE SET payload_json = excluded.payload_json, fetched_at = excluded.fetched_at
+    `)
+    .bind(cacheKey, match[1], Date.now())
+    .run();
+
+  return match[1];
 }
 
-async function fetchYouTubeFeed(handleOrId, label, category) {
-  const channelId = await resolveYouTubeChannelId(handleOrId);
+function isRobloxVideo(title, descLines) {
+  // Check title and top 250 chars of description (avoids matching social-link footers on non-Roblox videos)
+  const topDesc = descLines.join(" ").slice(0, 250);
+  return ROBLOX_TOPIC_REGEX.test(title) || ROBLOX_TOPIC_REGEX.test(topDesc);
+}
+
+async function fetchYouTubeFeed(db, handleOrId, label, category, robloxOnly = true) {
+  const channelId = await resolveYouTubeChannelId(db, handleOrId);
   if (!channelId) throw new Error(`Could not resolve ${label}`);
 
   const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
@@ -309,7 +337,9 @@ async function fetchYouTubeFeed(handleOrId, label, category) {
   const entries = xml.match(/<entry>([\s\S]*?)<\/entry>/gi) || [];
   const items = [];
 
-  for (const entry of entries.slice(0, 6)) {
+  for (const entry of entries.slice(0, 15)) {
+    if (items.length >= 10) break;
+
     const getTag = (tag) => {
       const m = entry.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
       return m ? m[1] : "";
@@ -330,10 +360,11 @@ async function fetchYouTubeFeed(handleOrId, label, category) {
       .slice(0, 8);
 
     if (!title || !link || !isWithinSixMonths(publishedAt)) continue;
+    if (robloxOnly && !isRobloxVideo(title, descLines)) continue;
 
     const summary = descLines[0]
       ? descLines[0].slice(0, 210)
-      : `New Roblox video update from ${author} on YouTube.`;
+      : `New Roblox video from ${author} on YouTube.`;
 
     items.push({
       id: `yt-${videoId || hashString(link)}`,
@@ -429,7 +460,7 @@ async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
 async function syncAllSourcesIntoD1(db, forceRefresh = false) {
   const metaRow = await db
     .prepare("SELECT payload_json, fetched_at FROM news_cache WHERE cache_key = ?")
-    .bind("sync-meta-v1")
+    .bind(META_CACHE_KEY)
     .first();
 
   if (!forceRefresh && metaRow && Date.now() - metaRow.fetched_at < SYNC_INTERVAL_MS) {
@@ -440,11 +471,14 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     fetchDevForumFeed("https://devforum.roblox.com/c/updates/announcements/36.json", "Roblox Announcements", "Official"),
     fetchDevForumFeed("https://devforum.roblox.com/c/updates.json", "Roblox Platform Updates", "Official"),
     fetchRobloxBlog(),
-    fetchYouTubeFeed("@KreekCraft", "KreekCraft", "Community"),
-    fetchYouTubeFeed("UC-uh7LcfFiv9Fq5oVXGQ8nA", "KreekCraft 2", "Community"),
-    fetchYouTubeFeed("@Roblox", "Roblox YouTube", "Official"),
+    fetchYouTubeFeed(db, "@flamingo", "Flamingo", "Community", true),
+    fetchYouTubeFeed(db, "UCxsk7hqE_CwZWGEJEkGanbA", "KreekCraft", "Community", true),
+    fetchYouTubeFeed(db, "UChd1FPXykD4pust3ljzq6hQ", "Thinknoodles", "Community", true),
+    fetchYouTubeFeed(db, "@ItsFunneh", "ItsFunneh", "Community", true),
+    fetchYouTubeFeed(db, "@InquisitorMaster", "InquisitorMaster", "Community", true),
+    fetchYouTubeFeed(db, "@Roblox", "Roblox YouTube", "Official", false),
     fetchGoogleNewsRss("Roblox game update OR event OR release when:14d", "Games", "Gaming Press"),
-    fetchGoogleNewsRss("Roblox KreekCraft OR creator OR community OR Bloxy when:21d", "Community", "Creator Press"),
+    fetchGoogleNewsRss("Roblox KreekCraft OR Flamingo OR creator OR community when:21d", "Community", "Creator Press"),
     fetchGoogleNewsRss("Roblox studio OR partnership OR business OR stock when:21d", "Industry", "Industry Press")
   ]);
 
@@ -452,8 +486,11 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     "Official Announcements",
     "Platform Updates",
     "Official Roblox Blog",
+    "Flamingo (YouTube)",
     "KreekCraft (YouTube)",
-    "KreekCraft 2 (YouTube)",
+    "Thinknoodles (YouTube)",
+    "ItsFunneh (YouTube)",
+    "InquisitorMaster (YouTube)",
     "Roblox Official (YouTube)",
     "Roblox Games Press",
     "Creator & Community Press",
@@ -479,7 +516,6 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     }
   });
 
-  // Upsert every fetched article into D1 so news accumulates daily
   if (toSave.length > 0) {
     const stmts = toSave.map((item) =>
       db.prepare(`
@@ -512,7 +548,7 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     await db.batch(stmts);
   }
 
-  // Automatically delete any news, community stories, or comments older than 6 months (180 days)
+  // Delete anything older than 6 months (180 days)
   const cutoffIso = new Date(Date.now() - SIX_MONTHS_MS).toISOString();
   await db.batch([
     db.prepare("DELETE FROM news_articles WHERE published_at < ?").bind(cutoffIso),
@@ -533,7 +569,7 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
         payload_json = excluded.payload_json,
         fetched_at = excluded.fetched_at
     `)
-    .bind("sync-meta-v1", JSON.stringify(meta), meta.fetchedAt)
+    .bind(META_CACHE_KEY, JSON.stringify(meta), meta.fetchedAt)
     .run();
 
   return meta;
@@ -609,7 +645,7 @@ export default {
         const meta = await syncAllSourcesIntoD1(env.DB, forceRefresh);
 
         const [archiveRes, storiesRes, countsRes] = await Promise.all([
-          env.DB.prepare("SELECT * FROM news_articles ORDER BY published_at DESC LIMIT 120").all(),
+          env.DB.prepare("SELECT * FROM news_articles ORDER BY published_at DESC LIMIT 160").all(),
           env.DB.prepare("SELECT * FROM stories ORDER BY publishedAt DESC LIMIT 30").all(),
           env.DB.prepare("SELECT articleId, COUNT(*) AS cnt FROM comments GROUP BY articleId").all()
         ]);
