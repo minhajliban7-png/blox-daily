@@ -144,7 +144,11 @@ export default {
         return reply({ story });
       }
 
-      return reply({ error: "Not found" }, 404);
+     if (path.startsWith("/api/")) {
+  return reply({ error: "Not found" }, 404);
+}
+
+return env.ASSETS.fetch(request);
 
     } catch (error) {
       return reply({ error: "Backend error: " + error.message }, 500);
