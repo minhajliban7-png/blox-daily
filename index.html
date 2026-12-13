@@ -19,8 +19,7 @@ const BLOCKED_WORDS = [
   "fag", "faggot", "nigger", "nigga", "retard", "kys", "suicide",
   "porn", "hentai", "nsfw", "nude", "nudes", "sex", "rape",
   "nga", "ngas", "fk", "fck", "fkn", "fku", "fking", "fkin", "ffs", "stfu",
-  "shi", "shyt", "sh1t", "btch", "bch", "b1tch", "ashole", "azz", "dck", "cnt",
-  "kms"
+  "shi", "shyt", "sh1t", "btch", "bch", "b1tch", "ashole", "azz", "dck", "cnt", "kms"
 ];
 
 const BLOCKED_PHRASES = [
@@ -69,7 +68,9 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_news_published ON news_articles(published_at DESC)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS poll_votes (id TEXT PRIMARY KEY, poll_id TEXT NOT NULL, option_idx INTEGER NOT NULL, voter_hash TEXT NOT NULL, created_at TEXT NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS article_reactions (article_id TEXT NOT NULL, reaction TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (article_id, reaction))`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, window_start INTEGER NOT NULL)`)
+    db.prepare(`CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, window_start INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS roblox_verifications (blox_session_id TEXT PRIMARY KEY, roblox_user_id TEXT NOT NULL, username TEXT NOT NULL, display_name TEXT NOT NULL, avatar_url TEXT, code TEXT NOT NULL, expires_at INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS roblox_links (id TEXT PRIMARY KEY, blox_session_id TEXT NOT NULL UNIQUE, roblox_user_id TEXT NOT NULL UNIQUE, username TEXT NOT NULL, display_name TEXT NOT NULL, avatar_url TEXT, profile_url TEXT, linked_at TEXT NOT NULL, updated_at TEXT NOT NULL)`)
   ]);
 
   const alterCols = [
@@ -89,6 +90,146 @@ async function ensureSchema(db) {
   schemaReady = true;
 }
 
+// Crypto & Session Helpers
+function base64UrlEncode(bytes) {
+  let str = "";
+  for (const b of bytes) str += String.fromCharCode(b);
+  return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function randomToken(byteLen = 24) {
+  const bytes = new Uint8Array(byteLen);
+  crypto.getRandomValues(bytes);
+  return base64UrlEncode(bytes);
+}
+
+function generateVerifyCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let out = "BLOX-";
+  for (const b of bytes) out += chars[b % chars.length];
+  return out;
+}
+
+function getCookie(request, name) {
+  const header = request.headers.get("Cookie") || "";
+  const match = header.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+async function getSigningSecret(db, env) {
+  if (env.SESSION_SECRET) return env.SESSION_SECRET;
+  if (env.ADMIN_KEY) return env.ADMIN_KEY;
+  const row = await db.prepare("SELECT payload_json FROM news_cache WHERE cache_key = ?").bind("internal-hmac-key").first();
+  if (row?.payload_json) return row.payload_json;
+  const generated = randomToken(32);
+  await db.prepare("INSERT OR IGNORE INTO news_cache (cache_key, payload_json, fetched_at) VALUES (?, ?, ?)").bind("internal-hmac-key", generated, Date.now()).run();
+  const saved = await db.prepare("SELECT payload_json FROM news_cache WHERE cache_key = ?").bind("internal-hmac-key").first();
+  return saved?.payload_json || generated;
+}
+
+function constantTimeEqual(a, b) {
+  const strA = String(a || ""), strB = String(b || "");
+  const len = Math.max(strA.length, strB.length);
+  let diff = strA.length ^ strB.length;
+  for (let i = 0; i < len; i++) diff |= (strA.charCodeAt(i) || 0) ^ (strB.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+async function hmacSign(secret, payload) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sigBuf = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  const sigHex = [...new Uint8Array(sigBuf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${payload}.${sigHex}`;
+}
+
+async function hmacVerify(secret, signedVal) {
+  if (!secret || !signedVal) return null;
+  const idx = signedVal.lastIndexOf(".");
+  if (idx <= 0) return null;
+  const payload = signedVal.slice(0, idx);
+  const expected = await hmacSign(secret, payload);
+  return constantTimeEqual(signedVal, expected) ? payload : null;
+}
+
+async function getVerifiedBloxSession(request, db, env) {
+  const secret = await getSigningSecret(db, env);
+  const cookie = getCookie(request, "blox_uid");
+  if (!cookie) return null;
+  const sid = await hmacVerify(secret, cookie);
+  return sid && /^[a-zA-Z0-9_-]{16,80}$/.test(sid) ? sid : null;
+}
+
+async function verifyAdminCookie(request, env) {
+  if (!env.ADMIN_KEY) return false;
+  const cookie = getCookie(request, "blox_admin");
+  if (!cookie) return false;
+  const payload = await hmacVerify(env.ADMIN_KEY, cookie);
+  const expiresAt = Number(payload);
+  return Boolean(expiresAt && Date.now() <= expiresAt);
+}
+
+async function checkRateLimit(db, key, maxRequests, windowMs) {
+  const now = Date.now();
+  const row = await db.prepare("SELECT count, window_start FROM rate_limits WHERE key = ?").bind(key).first();
+  if (!row || now - row.window_start > windowMs) {
+    await db.prepare(`INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, window_start = excluded.window_start`).bind(key, now).run();
+    return { allowed: true };
+  }
+  if (row.count >= maxRequests) return { allowed: false };
+  await db.prepare("UPDATE rate_limits SET count = count + 1 WHERE key = ?").bind(key).run();
+  return { allowed: true };
+}
+
+// Public Roblox User Lookup & Verification Helpers
+async function fetchRobloxPublicUserByUsername(username) {
+  const res = await fetch("https://users.roblox.com/v1/usernames/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json", "User-Agent": BROWSER_UA },
+    body: JSON.stringify({ usernames: [username], excludeBannedUsers: true }),
+    signal: AbortSignal.timeout(7000)
+  });
+  if (res.status === 429) throw new Error("Roblox API is temporarily busy. Please try again in a minute.");
+  if (!res.ok) throw new Error(`Roblox Users API returned HTTP ${res.status}`);
+  const data = await res.json();
+  return data?.data?.[0] || null;
+}
+
+async function fetchRobloxProfileDetails(userId) {
+  const [profileRes, thumbRes] = await Promise.all([
+    fetch(`https://users.roblox.com/v1/users/${encodeURIComponent(userId)}`, {
+      headers: { "Accept": "application/json", "User-Agent": BROWSER_UA },
+      signal: AbortSignal.timeout(7000)
+    }),
+    fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${encodeURIComponent(userId)}&size=150x150&format=Png&isCircular=false`, {
+      headers: { "Accept": "application/json", "User-Agent": BROWSER_UA },
+      signal: AbortSignal.timeout(7000)
+    })
+  ]);
+
+  if (profileRes.status === 429) throw new Error("Roblox API is temporarily busy. Please try again in a minute.");
+  if (!profileRes.ok) throw new Error(`Could not read Roblox profile (HTTP ${profileRes.status})`);
+  const profile = await profileRes.json();
+
+  let avatarUrl = null;
+  if (thumbRes.ok) {
+    const thumbData = await thumbRes.json();
+    const rawImg = thumbData?.data?.[0]?.imageUrl;
+    if (rawImg && /^https:\/\//i.test(rawImg)) avatarUrl = rawImg;
+  }
+
+  return {
+    userId: String(profile.id),
+    username: String(profile.name || ""),
+    displayName: String(profile.displayName || profile.name || ""),
+    description: String(profile.description || ""),
+    isBanned: Boolean(profile.isBanned),
+    avatarUrl
+  };
+}
+
+// Content Moderation Helpers
 function normalizeForFilter(text) {
   return String(text || "").toLowerCase()
     .replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e")
@@ -126,8 +267,7 @@ function validateHttpUrl(raw, requireHttps = false) {
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(u.hostname) || u.hostname === "localhost") {
       return { valid: false, reason: "Direct IP or localhost URLs are not allowed." };
     }
-    const lowerHref = u.href.toLowerCase();
-    if (/(bit\.ly|tinyurl\.com|t\.me|discord\.gg|grabify|iplogger|robux.*gen)/.test(lowerHref)) {
+    if (/(bit\.ly|tinyurl\.com|t\.me|discord\.gg|grabify|iplogger|robux.*gen)/.test(u.href.toLowerCase())) {
       return { valid: false, reason: "URL shorteners and suspicious domains are blocked." };
     }
     return { valid: true, url: u.href.slice(0, 500) };
@@ -148,60 +288,6 @@ function hashString(str) {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-function constantTimeEqual(a, b) {
-  const strA = String(a || "");
-  const strB = String(b || "");
-  const len = Math.max(strA.length, strB.length);
-  let diff = strA.length ^ strB.length;
-  for (let i = 0; i < len; i++) {
-    diff |= (strA.charCodeAt(i) || 0) ^ (strB.charCodeAt(i) || 0);
-  }
-  return diff === 0;
-}
-
-async function signAdminCookie(secret, expiresAt) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const sigBuf = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(String(expiresAt)));
-  const sigHex = [...new Uint8Array(sigBuf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return `${expiresAt}.${sigHex}`;
-}
-
-async function verifyAdminCookie(request, env) {
-  if (!env.ADMIN_KEY) return false;
-  const cookieHeader = request.headers.get("Cookie") || "";
-  const match = cookieHeader.match(/(?:^|;\s*)blox_admin=([^;]+)/);
-  if (!match) return false;
-  const parts = decodeURIComponent(match[1]).split(".");
-  if (parts.length !== 2) return false;
-  const expiresAt = Number(parts[0]);
-  if (!expiresAt || Date.now() > expiresAt) return false;
-  const expected = await signAdminCookie(env.ADMIN_KEY, expiresAt);
-  return constantTimeEqual(`${parts[0]}.${parts[1]}`, expected);
-}
-
-async function checkRateLimit(db, key, maxRequests, windowMs) {
-  const now = Date.now();
-  const row = await db.prepare("SELECT count, window_start FROM rate_limits WHERE key = ?").bind(key).first();
-  if (!row || now - row.window_start > windowMs) {
-    await db.prepare(`
-      INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?)
-      ON CONFLICT(key) DO UPDATE SET count = 1, window_start = excluded.window_start
-    `).bind(key, now).run();
-    return { allowed: true };
-  }
-  if (row.count >= maxRequests) {
-    return { allowed: false };
-  }
-  await db.prepare("UPDATE rate_limits SET count = count + 1 WHERE key = ?").bind(key).run();
-  return { allowed: true };
-}
-
 function getTitleTokens(title) {
   return new Set(String(title || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 2));
 }
@@ -218,54 +304,42 @@ async function runAutoModerator(db, env, sub, excludeId = null) {
   if (containsBadContent(sub.title, sub.author, sub.summary, sub.body)) {
     return { status: "rejected", reason: "Blocked profanity, slurs, abusive language, or spam phrases.", source: "rule_filter" };
   }
-
   const letters = sub.body.replace(/[^a-zA-Z]/g, "");
   const upperCount = (letters.match(/[A-Z]/g) || []).length;
   if (letters.length > 30 && upperCount / letters.length > 0.7) {
     return { status: "rejected", reason: "Rejected for excessive ALL-CAPS / spam formatting.", source: "rule_filter" };
   }
-
   if (sub.rawSourceUrl) {
     const srcCheck = validateHttpUrl(sub.rawSourceUrl, false);
-    if (!srcCheck.valid) {
-      return { status: "rejected", reason: `Invalid or unsafe source URL: ${srcCheck.reason}`, source: "rule_filter" };
-    }
+    if (!srcCheck.valid) return { status: "rejected", reason: `Invalid or unsafe source URL: ${srcCheck.reason}`, source: "rule_filter" };
   }
   if (sub.rawImageUrl) {
     const imgCheck = validateHttpUrl(sub.rawImageUrl, true);
-    if (!imgCheck.valid) {
-      return { status: "rejected", reason: `Unsafe image URL: ${imgCheck.reason}`, source: "rule_filter" };
-    }
+    if (!imgCheck.valid) return { status: "rejected", reason: `Unsafe image URL: ${imgCheck.reason}`, source: "rule_filter" };
   }
 
   const [recentStories, recentNews] = await Promise.all([
     db.prepare("SELECT id, title FROM stories ORDER BY publishedAt DESC LIMIT 50").all(),
     db.prepare("SELECT title FROM news_articles ORDER BY published_at DESC LIMIT 60").all()
   ]);
-
   const existingTitles = [
     ...(recentStories.results || []).filter((r) => r.id !== excludeId).map((r) => r.title),
     ...(recentNews.results || []).map((r) => r.title)
   ];
-
   if (existingTitles.some((t) => areTitlesDuplicate(t, sub.title))) {
     return { status: "rejected", reason: "Duplicate or near-duplicate of an existing story on BLOX DAILY.", source: "rule_filter" };
   }
 
   if (!env.AI) {
-    return {
-      status: "pending",
-      reason: "Held for human moderator review (Workers AI binding is not configured yet).",
-      source: "fallback_hold"
-    };
+    return { status: "pending", reason: "Held for human moderator review (Workers AI binding not configured).", source: "fallback_hold" };
   }
 
   const prompt = `You are the strict AI AutoModerator for BLOX DAILY, a Roblox news platform.
 Classify this submission into ONE decision: "approved", "needs_review", or "rejected".
 Rules:
 - Reject ("rejected") if: spam, advertisement, self-promotion, completely unrelated to Roblox, abusive/toxic, gibberish, or obvious trolling/hoax.
-- Hold ("needs_review") if: uncertain, makes major breaking platform/policy/financial/drama claims without verifiable proof, contains unverified accusations against creators/studios, or relies on an unverified external link. NEVER approve just because a URL is provided.
-- Approve ("approved") ONLY if: clearly about Roblox, safe, respectful, coherent, non-promotional, and either well-attributed or clearly framed community news/commentary.
+- Hold ("needs_review") if: uncertain, makes major breaking platform/policy/financial/drama claims without verifiable proof, contains unverified accusations, or relies on an unverified external link. NEVER approve just because a URL is provided.
+- Approve ("approved") ONLY if: clearly about Roblox, safe, respectful, coherent, non-promotional, and well-attributed or clearly framed commentary.
 
 Headline: ${sub.title}
 Category: ${sub.category}
@@ -284,30 +358,22 @@ Reply ONLY with valid JSON: {"decision":"approved|needs_review|rejected","reason
       max_tokens: 180,
       temperature: 0.1
     });
-
     const rawText = aiRes?.response || aiRes?.choices?.[0]?.message?.content || "";
     const jsonMatch = String(rawText).match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("Unparseable AI response");
-
     const parsed = JSON.parse(jsonMatch[0]);
     const decision = String(parsed.decision || "").toLowerCase().trim();
     const reason = String(parsed.reason || "").trim().slice(0, 260) || "Reviewed by AI AutoModerator.";
-
     if (decision === "approved") return { status: "approved", reason, source: "ai_automod" };
     if (decision === "rejected") return { status: "rejected", reason, source: "ai_automod" };
     return { status: "pending", reason, source: "ai_automod" };
   } catch {
-    return {
-      status: "pending",
-      reason: "Held for human moderator review (AI AutoModerator temporarily unavailable).",
-      source: "fallback_hold"
-    };
+    return { status: "pending", reason: "Held for human moderator review (AI AutoModerator unavailable).", source: "fallback_hold" };
   }
 }
 
 function decodeEntities(str) {
-  return String(str || "")
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+  return String(str || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ")
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).trim();
@@ -319,9 +385,7 @@ function stripTags(html) {
 }
 
 function htmlToParagraphs(html) {
-  const withBreaks = String(html || "")
-    .replace(/<\/(p|h1|h2|h3|h4|li|div|blockquote)>/gi, "\n\n")
-    .replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ");
+  const withBreaks = String(html || "").replace(/<\/(p|h1|h2|h3|h4|li|div|blockquote)>/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ");
   return decodeEntities(withBreaks).split(/\n{2,}/).map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 25);
 }
 
@@ -336,22 +400,14 @@ function extractBestImageFromHtml(html) {
   for (const m of matches) {
     const tag = m[0], src = m[1];
     if (!src || /class=["'][^"']*emoji/i.test(tag) || /\/images\/emoji|twemoji|avatar|site-icon/i.test(src)) continue;
-    try {
-      const u = new URL(src, "https://devforum.roblox.com");
-      if (u.protocol === "https:") return u.href;
-    } catch {}
+    try { const u = new URL(src, "https://devforum.roblox.com"); if (u.protocol === "https:") return u.href; } catch {}
   }
   return null;
 }
 
 function getRobloxImage(topic) {
   for (const raw of [topic.image_url, topic.thumbnails?.[0]?.url]) {
-    if (raw) {
-      try {
-        const u = new URL(raw, "https://devforum.roblox.com");
-        if (u.protocol === "https:") return u.href;
-      } catch {}
-    }
+    if (raw) { try { const u = new URL(raw, "https://devforum.roblox.com"); if (u.protocol === "https:") return u.href; } catch {} }
   }
   const cooked = topic.post_stream?.posts?.[0]?.cooked;
   return cooked ? extractBestImageFromHtml(cooked) : null;
@@ -376,9 +432,7 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory, filterRecrui
   const data = await res.json();
   const topics = (data.topic_list?.topics || []).filter((t) => {
     if (t.pinned_globally || !t.title || t.title.startsWith("About the ")) return false;
-    if (filterRecruitment && /\[(for hire|hiring|open|closed|commissions?)\]|portfolio|looking for (scripter|builder|animator|modeler|ui)/i.test(t.title)) {
-      return false;
-    }
+    if (filterRecruitment && /\[(for hire|hiring|open|closed|commissions?)\]|portfolio|looking for (scripter|builder|animator|modeler|ui)/i.test(t.title)) return false;
     return true;
   }).slice(0, 14);
 
@@ -449,10 +503,9 @@ async function fetchYouTubeFeed(db, handleOrId, label, category, isDedicatedNews
     const descLines = decodeEntities(getTag("media:description")).split(/\n+/).map((l) => l.trim()).filter((l) => l.length > 0 && !/^https?:\/\/\S+$/i.test(l)).slice(0, 8);
     if (!title || !link || link.includes("/shorts/") || !isWithinSixMonths(publishedAt)) continue;
     if (!isRobloxNewsVideo(title, descLines, isDedicatedNewsChannel)) continue;
-    const summary = descLines[0] ? descLines[0].slice(0, 210) : `Roblox news report from ${author} on YouTube.`;
     items.push({
       id: `yt-${videoId || hashString(link)}`, title, imageUrl, category: classifyHeadline(title, category),
-      sourceType: "youtube", author, summary,
+      sourceType: "youtube", author, summary: descLines[0] ? descLines[0].slice(0, 210) : `Roblox news report from ${author} on YouTube.`,
       content: descLines.length ? [...descLines, `Watch the full video by ${author} on YouTube.`] : [`Roblox news video from ${author}.`],
       source: `${author} (YouTube)`, sourceUrl: link, publishedAt, views: 500
     });
@@ -487,12 +540,7 @@ async function fetchPressRss(query, fallbackRssUrl, defaultCategory, fallbackSou
     const rawDesc = getTag("description"), cleanDesc = stripTags(rawDesc);
     if (publisher && title.endsWith(` - ${publisher}`)) title = title.slice(0, -(` - ${publisher}`).length).trim();
     if (!title || !/^https?:\/\//i.test(link)) continue;
-
-    // On fallback feeds (general gaming sites), keep strictly Roblox-related articles
-    if (usedFallback && !/\b(roblox|robux|blox fruits|dress to impress|adopt me|brookhaven)\b/i.test(`${title} ${cleanDesc}`)) {
-      continue;
-    }
-
+    if (usedFallback && !/\b(roblox|robux|blox fruits|dress to impress|adopt me|brookhaven)\b/i.test(`${title} ${cleanDesc}`)) continue;
     const publishedAt = pubDate ? new Date(pubDate).toISOString() : new Date().toISOString();
     if (!isWithinSixMonths(publishedAt)) continue;
     const imgMatch = decodeEntities(rawDesc).match(/<img[^>]+src=["']([^"']+)["']/i);
@@ -577,7 +625,8 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     db.prepare("DELETE FROM news_articles WHERE published_at < ?").bind(cutoffIso),
     db.prepare("DELETE FROM stories WHERE publishedAt < ?").bind(cutoffIso),
     db.prepare("DELETE FROM comments WHERE createdAt < ?").bind(cutoffIso),
-    db.prepare("DELETE FROM poll_votes WHERE created_at < ?").bind(cutoffIso)
+    db.prepare("DELETE FROM poll_votes WHERE created_at < ?").bind(cutoffIso),
+    db.prepare("DELETE FROM roblox_verifications WHERE expires_at < ?").bind(Date.now())
   ]);
 
   const meta = { fetchedAt: Date.now(), sourcesStatus };
@@ -599,6 +648,164 @@ export default {
     try {
       await ensureSchema(env.DB);
 
+      // =====================================================
+      // ROBLOX PROFILE-DESCRIPTION VERIFICATION LINKING
+      // =====================================================
+      if (path === "/api/auth/roblox/lookup" && request.method === "POST") {
+        const clientIp = request.headers.get("cf-connecting-ip") || "0.0.0.0";
+        const rl = await checkRateLimit(env.DB, `rbx-lookup-${hashString(clientIp)}`, 10, 15 * 60 * 1000);
+        if (!rl.allowed) return reply({ error: "Too many verification lookups. Please wait a few minutes." }, 429);
+
+        const data = await request.json();
+        const rawUsername = String(data.username || "").trim().replace(/^@/, "");
+        if (!/^[a-zA-Z0-9_]{3,20}$/.test(rawUsername)) {
+          return reply({ error: "Enter a valid Roblox username (3–20 letters, numbers, or underscores)." }, 400);
+        }
+
+        const userMatch = await fetchRobloxPublicUserByUsername(rawUsername);
+        if (!userMatch) {
+          return reply({ error: `Roblox user "@${rawUsername}" was not found.` }, 404);
+        }
+
+        const profile = await fetchRobloxProfileDetails(userMatch.id);
+        if (profile.isBanned) {
+          return reply({ error: "This Roblox account is currently restricted and cannot be linked." }, 400);
+        }
+
+        const secret = await getSigningSecret(env.DB, env);
+        let bloxSid = await getVerifiedBloxSession(request, env.DB, env);
+        let cookieHeader = null;
+        if (!bloxSid) {
+          bloxSid = randomToken(24);
+          const signed = await hmacSign(secret, bloxSid);
+          cookieHeader = `blox_uid=${encodeURIComponent(signed)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`;
+        }
+
+        // Prevent duplicate linking across different sessions
+        const existingOwner = await env.DB.prepare("SELECT blox_session_id FROM roblox_links WHERE roblox_user_id = ?").bind(profile.userId).first();
+        if (existingOwner && existingOwner.blox_session_id !== bloxSid) {
+          return reply({ error: `@${profile.username} is already linked to another BLOX DAILY session.` }, 409);
+        }
+
+        const code = generateVerifyCode();
+        const expiresAt = Date.now() + 15 * 60 * 1000;
+
+        await env.DB.prepare(`
+          INSERT INTO roblox_verifications (blox_session_id, roblox_user_id, username, display_name, avatar_url, code, expires_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(blox_session_id) DO UPDATE SET
+            roblox_user_id = excluded.roblox_user_id,
+            username = excluded.username,
+            display_name = excluded.display_name,
+            avatar_url = excluded.avatar_url,
+            code = excluded.code,
+            expires_at = excluded.expires_at
+        `).bind(bloxSid, profile.userId, profile.username, profile.displayName, profile.avatarUrl, code, expiresAt).run();
+
+        const extra = cookieHeader ? { "Set-Cookie": cookieHeader } : {};
+        return reply({
+          code,
+          expiresInMinutes: 15,
+          preview: {
+            userId: profile.userId,
+            username: profile.username,
+            displayName: profile.displayName,
+            avatarUrl: profile.avatarUrl,
+            profileUrl: `https://www.roblox.com/users/${profile.userId}/profile`
+          }
+        }, 200, extra);
+      }
+
+      if (path === "/api/auth/roblox/verify" && request.method === "POST") {
+        const clientIp = request.headers.get("cf-connecting-ip") || "0.0.0.0";
+        const rl = await checkRateLimit(env.DB, `rbx-verify-${hashString(clientIp)}`, 12, 15 * 60 * 1000);
+        if (!rl.allowed) return reply({ error: "Too many verification attempts. Wait a few minutes." }, 429);
+
+        const bloxSid = await getVerifiedBloxSession(request, env.DB, env);
+        if (!bloxSid) return reply({ error: "No active verification session. Please enter your username again." }, 400);
+
+        const pending = await env.DB.prepare("SELECT * FROM roblox_verifications WHERE blox_session_id = ?").bind(bloxSid).first();
+        if (!pending || Date.now() > pending.expires_at) {
+          return reply({ error: "Verification code expired. Generate a new code and try again." }, 400);
+        }
+
+        const profile = await fetchRobloxProfileDetails(pending.roblox_user_id);
+        if (!profile.description.includes(pending.code)) {
+          return reply({
+            error: `Code "${pending.code}" was not found in @${profile.username}'s Roblox About/Description yet. Make sure you clicked Save on Roblox and wait a few seconds.`
+          }, 400);
+        }
+
+        // Prevent duplicate linking
+        const existingOwner = await env.DB.prepare("SELECT blox_session_id FROM roblox_links WHERE roblox_user_id = ?").bind(profile.userId).first();
+        if (existingOwner && existingOwner.blox_session_id !== bloxSid) {
+          return reply({ error: `@${profile.username} is already linked to another BLOX DAILY session.` }, 409);
+        }
+
+        const nowIso = new Date().toISOString();
+        const profileUrl = `https://www.roblox.com/users/${profile.userId}/profile`;
+
+        await env.DB.prepare("DELETE FROM roblox_links WHERE blox_session_id = ? AND roblox_user_id != ?").bind(bloxSid, profile.userId).run();
+        await env.DB.prepare(`
+          INSERT INTO roblox_links (id, blox_session_id, roblox_user_id, username, display_name, avatar_url, profile_url, linked_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(roblox_user_id) DO UPDATE SET
+            username = excluded.username,
+            display_name = excluded.display_name,
+            avatar_url = COALESCE(excluded.avatar_url, roblox_links.avatar_url),
+            profile_url = excluded.profile_url,
+            updated_at = excluded.updated_at
+        `).bind(crypto.randomUUID(), bloxSid, profile.userId, profile.username, profile.displayName, profile.avatarUrl, profileUrl, nowIso, nowIso).run();
+
+        await env.DB.prepare("DELETE FROM roblox_verifications WHERE blox_session_id = ?").bind(bloxSid).run();
+
+        return reply({
+          connected: true,
+          account: {
+            userId: profile.userId,
+            username: profile.username,
+            displayName: profile.displayName,
+            avatarUrl: profile.avatarUrl,
+            profileUrl,
+            linkedAt: nowIso
+          }
+        });
+      }
+
+      if (path === "/api/auth/roblox/me" && request.method === "GET") {
+        const sid = await getVerifiedBloxSession(request, env.DB, env);
+        if (!sid) return reply({ connected: false, account: null });
+
+        const link = await env.DB.prepare("SELECT roblox_user_id, username, display_name, avatar_url, profile_url, linked_at FROM roblox_links WHERE blox_session_id = ?").bind(sid).first();
+        if (!link) return reply({ connected: false, account: null });
+
+        return reply({
+          connected: true,
+          account: {
+            userId: link.roblox_user_id,
+            username: link.username,
+            displayName: link.display_name,
+            avatarUrl: link.avatar_url,
+            profileUrl: link.profile_url,
+            linkedAt: link.linked_at
+          }
+        });
+      }
+
+      if (path === "/api/auth/roblox/disconnect" && request.method === "POST") {
+        const sid = await getVerifiedBloxSession(request, env.DB, env);
+        if (sid) {
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM roblox_links WHERE blox_session_id = ?").bind(sid),
+            env.DB.prepare("DELETE FROM roblox_verifications WHERE blox_session_id = ?").bind(sid)
+          ]);
+        }
+        return reply({ connected: false });
+      }
+
+      // =====================================================
+      // EXISTING SEO, NEWS, TRACKER, MODERATION & COMMUNITY ROUTES
+      // =====================================================
       if (path === "/robots.txt") {
         return new Response(`User-agent: *\nAllow: /\nSitemap: https://${url.host}/sitemap.xml\n`, { headers: { "Content-Type": "text/plain" } });
       }
@@ -755,16 +962,11 @@ export default {
         const submitterToken = String(data.submitterToken || "").trim().slice(0, 64) || ipHash;
 
         const rl = await checkRateLimit(env.DB, `submit-${ipHash}`, 5, 60 * 60 * 1000);
-        if (!rl.allowed) {
-          return reply({ error: "Submission rate limit reached (max 5 stories per hour). Please try again later." }, 429);
-        }
+        if (!rl.allowed) return reply({ error: "Submission rate limit reached (max 5 stories per hour)." }, 429);
 
-        const title = String(data.title || "").trim();
-        const author = String(data.author || "").trim();
-        const summary = String(data.summary || "").trim();
-        const body = String(data.body || "").trim();
-        const rawSourceUrl = String(data.sourceUrl || "").trim();
-        const rawImageUrl = String(data.imageUrl || "").trim();
+        const title = String(data.title || "").trim(), author = String(data.author || "").trim();
+        const summary = String(data.summary || "").trim(), body = String(data.body || "").trim();
+        const rawSourceUrl = String(data.sourceUrl || "").trim(), rawImageUrl = String(data.imageUrl || "").trim();
 
         if (title.length < 8 || title.length > 140 || author.length < 2 || author.length > 40 ||
             summary.length < 15 || summary.length > 280 || body.length < 30 || body.length > 5000) {
@@ -772,34 +974,21 @@ export default {
         }
 
         const category = ALLOWED_CATEGORIES.has(data.category) ? data.category : "Community";
-        const srcValidation = validateHttpUrl(rawSourceUrl, false);
-        const imgValidation = validateHttpUrl(rawImageUrl, true);
-        const safeSourceUrl = srcValidation.valid ? srcValidation.url : null;
-        const safeImageUrl = imgValidation.valid ? imgValidation.url : null;
+        const srcValidation = validateHttpUrl(rawSourceUrl, false), imgValidation = validateHttpUrl(rawImageUrl, true);
+        const safeSourceUrl = srcValidation.valid ? srcValidation.url : null, safeImageUrl = imgValidation.valid ? imgValidation.url : null;
 
         const modResult = await runAutoModerator(env.DB, env, {
-          title, author, category, summary, body,
-          sourceUrl: safeSourceUrl, rawSourceUrl, rawImageUrl
+          title, author, category, summary, body, sourceUrl: safeSourceUrl, rawSourceUrl, rawImageUrl
         });
 
-        const id = `sub-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-        const publishedAt = new Date().toISOString();
-
+        const id = `sub-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`, publishedAt = new Date().toISOString();
         await env.DB.prepare(`
-          INSERT INTO stories (
-            id, title, category, author, summary, body, imageUrl, sourceUrl,
-            status, moderation_reason, moderation_source, submitter_token, ip_hash, reviewed_at, publishedAt
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).bind(
-          id, title, category, author, summary, body, safeImageUrl, safeSourceUrl,
-          modResult.status, modResult.reason, modResult.source, submitterToken, ipHash, publishedAt, publishedAt
-        ).run();
+          INSERT INTO stories (id, title, category, author, summary, body, imageUrl, sourceUrl, status, moderation_reason, moderation_source, submitter_token, ip_hash, reviewed_at, publishedAt)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(id, title, category, author, summary, body, safeImageUrl, safeSourceUrl, modResult.status, modResult.reason, modResult.source, submitterToken, ipHash, publishedAt, publishedAt).run();
 
         return reply({
-          story: {
-            id, title, category, author, summary, body, imageUrl: safeImageUrl, sourceUrl: safeSourceUrl,
-            status: modResult.status, moderation_reason: modResult.reason, moderation_source: modResult.source, publishedAt
-          }
+          story: { id, title, category, author, summary, body, imageUrl: safeImageUrl, sourceUrl: safeSourceUrl, status: modResult.status, moderation_reason: modResult.reason, moderation_source: modResult.source, publishedAt }
         }, 201);
       }
 
@@ -817,26 +1006,18 @@ export default {
         const data = await request.json();
         const clientIp = request.headers.get("cf-connecting-ip") || "0.0.0.0";
         const ipHash = hashString(clientIp);
-        const submitterToken = String(data.submitterToken || "").trim().slice(0, 64);
-        const id = String(data.id || "").trim();
+        const submitterToken = String(data.submitterToken || "").trim().slice(0, 64), id = String(data.id || "").trim();
 
         const rl = await checkRateLimit(env.DB, `submit-${ipHash}`, 5, 60 * 60 * 1000);
         if (!rl.allowed) return reply({ error: "Rate limit reached. Please wait before resubmitting." }, 429);
 
         const existing = await env.DB.prepare("SELECT id, submitter_token, status FROM stories WHERE id = ?").bind(id).first();
-        if (!existing || !submitterToken || existing.submitter_token !== submitterToken) {
-          return reply({ error: "Submission not found or permission denied." }, 403);
-        }
-        if (existing.status === "approved") {
-          return reply({ error: "Approved stories cannot be edited via resubmit." }, 400);
-        }
+        if (!existing || !submitterToken || existing.submitter_token !== submitterToken) return reply({ error: "Submission not found or permission denied." }, 403);
+        if (existing.status === "approved") return reply({ error: "Approved stories cannot be edited via resubmit." }, 400);
 
-        const title = String(data.title || "").trim();
-        const author = String(data.author || "").trim();
-        const summary = String(data.summary || "").trim();
-        const body = String(data.body || "").trim();
-        const rawSourceUrl = String(data.sourceUrl || "").trim();
-        const rawImageUrl = String(data.imageUrl || "").trim();
+        const title = String(data.title || "").trim(), author = String(data.author || "").trim();
+        const summary = String(data.summary || "").trim(), body = String(data.body || "").trim();
+        const rawSourceUrl = String(data.sourceUrl || "").trim(), rawImageUrl = String(data.imageUrl || "").trim();
 
         if (title.length < 8 || title.length > 140 || author.length < 2 || author.length > 40 ||
             summary.length < 15 || summary.length > 280 || body.length < 30 || body.length > 5000) {
@@ -844,10 +1025,8 @@ export default {
         }
 
         const category = ALLOWED_CATEGORIES.has(data.category) ? data.category : "Community";
-        const srcValidation = validateHttpUrl(rawSourceUrl, false);
-        const imgValidation = validateHttpUrl(rawImageUrl, true);
-        const safeSourceUrl = srcValidation.valid ? srcValidation.url : null;
-        const safeImageUrl = imgValidation.valid ? imgValidation.url : null;
+        const srcValidation = validateHttpUrl(rawSourceUrl, false), imgValidation = validateHttpUrl(rawImageUrl, true);
+        const safeSourceUrl = srcValidation.valid ? srcValidation.url : null, safeImageUrl = imgValidation.valid ? imgValidation.url : null;
 
         const modResult = await runAutoModerator(env.DB, env, {
           title, author, category, summary, body, sourceUrl: safeSourceUrl, rawSourceUrl, rawImageUrl
@@ -855,98 +1034,52 @@ export default {
 
         const nowIso = new Date().toISOString();
         await env.DB.prepare(`
-          UPDATE stories SET
-            title = ?, category = ?, author = ?, summary = ?, body = ?, imageUrl = ?, sourceUrl = ?,
-            status = ?, moderation_reason = ?, moderation_source = ?, reviewer_note = NULL, reviewed_at = ?, publishedAt = ?
-          WHERE id = ?
-        `).bind(
-          title, category, author, summary, body, safeImageUrl, safeSourceUrl,
-          modResult.status, modResult.reason, modResult.source, nowIso, nowIso, id
-        ).run();
+          UPDATE stories SET title = ?, category = ?, author = ?, summary = ?, body = ?, imageUrl = ?, sourceUrl = ?, status = ?, moderation_reason = ?, moderation_source = ?, reviewer_note = NULL, reviewed_at = ?, publishedAt = ? WHERE id = ?
+        `).bind(title, category, author, summary, body, safeImageUrl, safeSourceUrl, modResult.status, modResult.reason, modResult.source, nowIso, nowIso, id).run();
 
         return reply({
-          story: {
-            id, title, category, author, summary, body, imageUrl: safeImageUrl, sourceUrl: safeSourceUrl,
-            status: modResult.status, moderation_reason: modResult.reason, moderation_source: modResult.source, publishedAt: nowIso
-          }
+          story: { id, title, category, author, summary, body, imageUrl: safeImageUrl, sourceUrl: safeSourceUrl, status: modResult.status, moderation_reason: modResult.reason, moderation_source: modResult.source, publishedAt: nowIso }
         });
       }
 
       if (path === "/api/admin/login" && request.method === "POST") {
-        if (!env.ADMIN_KEY) {
-          return reply({ error: "Admin dashboard is locked: add ADMIN_KEY in Cloudflare Worker -> Settings -> Variables and Secrets." }, 503);
-        }
+        if (!env.ADMIN_KEY) return reply({ error: "Admin dashboard locked: set ADMIN_KEY secret in Cloudflare Worker." }, 503);
         const clientIp = request.headers.get("cf-connecting-ip") || "0.0.0.0";
         const rl = await checkRateLimit(env.DB, `admin-login-${hashString(clientIp)}`, 5, 15 * 60 * 1000);
         if (!rl.allowed) return reply({ error: "Too many login attempts. Try again in 15 minutes." }, 429);
-
         const data = await request.json();
-        if (!constantTimeEqual(String(data.password || ""), env.ADMIN_KEY)) {
-          return reply({ error: "Invalid administrator password." }, 401);
-        }
-
-        const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
-        const token = await signAdminCookie(env.ADMIN_KEY, expiresAt);
-        return reply({ authenticated: true }, 200, {
-          "Set-Cookie": `blox_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200`
-        });
+        if (!constantTimeEqual(String(data.password || ""), env.ADMIN_KEY)) return reply({ error: "Invalid administrator password." }, 401);
+        const token = await hmacSign(env.ADMIN_KEY, String(Date.now() + 12 * 60 * 60 * 1000));
+        return reply({ authenticated: true }, 200, { "Set-Cookie": `blox_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200` });
       }
 
       if (path === "/api/admin/logout" && request.method === "POST") {
-        return reply({ authenticated: false }, 200, {
-          "Set-Cookie": "blox_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
-        });
+        return reply({ authenticated: false }, 200, { "Set-Cookie": "blox_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0" });
       }
 
       if (path === "/api/admin/session" && request.method === "GET") {
-        const isAdmin = await verifyAdminCookie(request, env);
-        return reply({ authenticated: isAdmin, configured: Boolean(env.ADMIN_KEY) });
+        return reply({ authenticated: await verifyAdminCookie(request, env), configured: Boolean(env.ADMIN_KEY) });
       }
 
       if (path === "/api/admin/submissions" && request.method === "GET") {
-        if (!(await verifyAdminCookie(request, env))) {
-          return reply({ error: "Unauthorized. Administrator access required." }, 401);
-        }
-        const rows = await env.DB.prepare(`
-          SELECT id, title, category, author, summary, body, imageUrl, sourceUrl,
-                 COALESCE(status, 'approved') AS status, moderation_reason, moderation_source,
-                 reviewer_note, reviewed_at, publishedAt
-          FROM stories ORDER BY publishedAt DESC LIMIT 120
-        `).all();
+        if (!(await verifyAdminCookie(request, env))) return reply({ error: "Unauthorized." }, 401);
+        const rows = await env.DB.prepare(`SELECT id, title, category, author, summary, body, imageUrl, sourceUrl, COALESCE(status, 'approved') AS status, moderation_reason, moderation_source, reviewer_note, reviewed_at, publishedAt FROM stories ORDER BY publishedAt DESC LIMIT 120`).all();
         return reply({ submissions: rows.results || [] });
       }
 
       if (path === "/api/admin/moderate" && request.method === "POST") {
-        if (!(await verifyAdminCookie(request, env))) {
-          return reply({ error: "Unauthorized. Administrator access required." }, 401);
-        }
+        if (!(await verifyAdminCookie(request, env))) return reply({ error: "Unauthorized." }, 401);
         const data = await request.json();
-        const id = String(data.id || "").trim();
-        const action = String(data.action || "").trim().toLowerCase();
-        const note = String(data.note || "").trim().slice(0, 280);
-        const actorToken = String(data.submitterToken || "").trim().slice(0, 64);
-
-        if (!["approve", "reject", "pending"].includes(action) || !id) {
-          return reply({ error: "Invalid moderation action." }, 400);
-        }
-
+        const id = String(data.id || "").trim(), action = String(data.action || "").trim().toLowerCase(), note = String(data.note || "").trim().slice(0, 280), actorToken = String(data.submitterToken || "").trim().slice(0, 64);
+        if (!["approve", "reject", "pending"].includes(action) || !id) return reply({ error: "Invalid moderation action." }, 400);
         const story = await env.DB.prepare("SELECT id, submitter_token FROM stories WHERE id = ?").bind(id).first();
         if (!story) return reply({ error: "Submission not found." }, 404);
-
         if (action === "approve" && actorToken && story.submitter_token && actorToken === story.submitter_token) {
           return reply({ error: "Self-approval blocked: you cannot approve a story submitted from your own session." }, 403);
         }
-
         const newStatus = action === "approve" ? "approved" : (action === "reject" ? "rejected" : "pending");
-        const reason = note || (newStatus === "approved"
-          ? "Approved by administrator."
-          : (newStatus === "rejected" ? "Rejected by administrator." : "Returned to pending review by administrator."));
-
-        await env.DB.prepare(`
-          UPDATE stories SET status = ?, moderation_reason = ?, moderation_source = 'admin', reviewer_note = ?, reviewed_at = ?
-          WHERE id = ?
-        `).bind(newStatus, reason, note || null, new Date().toISOString(), id).run();
-
+        const reason = note || (newStatus === "approved" ? "Approved by administrator." : (newStatus === "rejected" ? "Rejected by administrator." : "Returned to pending review."));
+        await env.DB.prepare(`UPDATE stories SET status = ?, moderation_reason = ?, moderation_source = 'admin', reviewer_note = ?, reviewed_at = ? WHERE id = ?`).bind(newStatus, reason, note || null, new Date().toISOString(), id).run();
         return reply({ success: true, status: newStatus, reason });
       }
 
