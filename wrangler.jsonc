@@ -5,13 +5,16 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "blox-daily-db",
-      "database_id": "b993a847-fa42-4302-a8b8-7cb7ba19ae47"
+      "database_name": "blox-daily-db"
     }
-  ]
+  ],
+  "ai": {
+    "binding": "AI"
+  }
 }
