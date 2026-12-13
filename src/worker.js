@@ -7,7 +7,7 @@ const corsHeaders = {
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 const SIX_MONTHS_MS = 180 * 24 * 60 * 60 * 1000;
-const META_CACHE_KEY = "sync-meta-v8";
+const META_CACHE_KEY = "sync-meta-v9";
 const ALLOWED_CATEGORIES = new Set(["Official", "Games", "Community", "Industry"]);
 
 const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -313,7 +313,7 @@ function areTitlesDuplicate(t1, t2) {
   return similarity >= 0.7;
 }
 
-// 1. Roblox Official DevForum Announcements & Updates
+// 1. Roblox Official DevForum Feeds
 async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   const res = await fetch(url, {
     headers: { "User-Agent": BROWSER_UA, "Accept": "application/json" },
@@ -366,7 +366,39 @@ async function fetchDevForumFeed(url, sourceLabel, defaultCategory) {
   return items.filter((i) => isWithinSixMonths(i.publishedAt));
 }
 
-// 2. Verified YouTube RSS Feeds (Direct Channel IDs, Zero HTML scraping)
+// 2. YouTube Channel Feeds
+async function resolveYouTubeChannelId(db, handleOrId) {
+  if (/^UC[\w-]{20,}$/.test(handleOrId)) return handleOrId;
+
+  const cacheKey = `yt-cid-${handleOrId.toLowerCase()}`;
+  const cached = await db
+    .prepare("SELECT payload_json FROM news_cache WHERE cache_key = ?")
+    .bind(cacheKey)
+    .first();
+  if (cached?.payload_json) return cached.payload_json;
+
+  const res = await fetch(`https://www.youtube.com/${handleOrId}`, {
+    headers: { "User-Agent": BROWSER_UA },
+    signal: AbortSignal.timeout(5000)
+  });
+  if (!res.ok) return null;
+  const html = await res.text();
+  const match = html.match(/"externalId"\s*:\s*"(UC[\w-]{20,})"/) ||
+                html.match(/channel_id=(UC[\w-]{20,})/);
+  if (!match) return null;
+
+  await db
+    .prepare(`
+      INSERT INTO news_cache (cache_key, payload_json, fetched_at)
+      VALUES (?, ?, ?)
+      ON CONFLICT(cache_key) DO UPDATE SET payload_json = excluded.payload_json, fetched_at = excluded.fetched_at
+    `)
+    .bind(cacheKey, match[1], Date.now())
+    .run();
+
+  return match[1];
+}
+
 function isRobloxNewsVideo(title, descLines, isDedicatedNewsChannel = false) {
   const topDesc = descLines.join(" ").slice(0, 220);
   const combined = `${title} ${topDesc}`;
@@ -379,7 +411,10 @@ function isRobloxNewsVideo(title, descLines, isDedicatedNewsChannel = false) {
   return ROBLOX_ENTITY_REGEX.test(combined) && NEWS_SIGNAL_REGEX.test(combined);
 }
 
-async function fetchYouTubeFeedDirect(channelId, label, category, isDedicatedNewsChannel = false) {
+async function fetchYouTubeFeed(db, handleOrId, label, category, isDedicatedNewsChannel = false) {
+  const channelId = await resolveYouTubeChannelId(db, handleOrId);
+  if (!channelId) throw new Error(`Could not find channel for ${label}`);
+
   const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
     headers: { "User-Agent": BROWSER_UA, "Accept": "application/xml, text/xml, */*" },
     signal: AbortSignal.timeout(6000)
@@ -439,18 +474,36 @@ async function fetchYouTubeFeedDirect(channelId, label, category, isDedicatedNew
   return items;
 }
 
-// 3. Google News & Press RSS (Browser UA + Fallbacks)
-async function fetchGoogleNewsRss(query, defaultCategory, fallbackSource) {
-  const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
-  const res = await fetch(rssUrl, {
-    headers: {
-      "User-Agent": BROWSER_UA,
-      "Accept": "application/rss+xml, application/xml, text/xml, */*"
-    },
-    signal: AbortSignal.timeout(7000)
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const xml = await res.text();
+// 3. Gaming Press Feeds (Google News with verified RSS fallback)
+async function fetchPressRss(query, fallbackRssUrl, defaultCategory, fallbackSource) {
+  let xml = "";
+  let usedFallback = false;
+
+  try {
+    const gnUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
+    const res = await fetch(gnUrl, {
+      headers: { "User-Agent": BROWSER_UA, "Accept": "application/rss+xml, text/xml, */*" },
+      signal: AbortSignal.timeout(6000)
+    });
+    if (res.ok) {
+      xml = await res.text();
+    } else {
+      usedFallback = true;
+    }
+  } catch {
+    usedFallback = true;
+  }
+
+  if (usedFallback && fallbackRssUrl) {
+    const fRes = await fetch(fallbackRssUrl, {
+      headers: { "User-Agent": BROWSER_UA, "Accept": "application/rss+xml, text/xml, */*" },
+      signal: AbortSignal.timeout(6000)
+    });
+    if (!fRes.ok) throw new Error(`HTTP ${fRes.status}`);
+    xml = await fRes.text();
+  }
+
+  if (!xml) throw new Error("Feed data unavailable");
 
   const items = [];
   const blocks = xml.match(/<item>([\s\S]*?)<\/item>/gi) || [];
@@ -528,30 +581,30 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
     fetchDevForumFeed("https://devforum.roblox.com/c/updates/announcements/36.json", "Roblox Announcements", "Official"),
     fetchDevForumFeed("https://devforum.roblox.com/c/updates.json", "Roblox Platform Updates", "Official"),
 
-    // Community Creations & Dev Discussions (Discourse endpoint)
-    fetchDevForumFeed("https://devforum.roblox.com/c/creations/37.json", "DevForum Creations", "Community"),
-    fetchDevForumFeed("https://devforum.roblox.com/c/help-and-feedback/game-design-support/44.json", "Game Design Discussions", "Industry"),
+    // Community Channels (Verified Endpoints)
+    fetchDevForumFeed("https://devforum.roblox.com/c/resources.json", "DevForum Resources", "Community"),
+    fetchDevForumFeed("https://devforum.roblox.com/c/bulletin-board/63.json", "Community Bulletin Board", "Community"),
 
-    // Dedicated Roblox News Creators
-    fetchYouTubeFeedDirect("UCyop-6s3F3U6D4XmQxM_jEQ", "SharkBlox News (YT)", "Community", true),
-    fetchYouTubeFeedDirect("UCEGGYLCdQcf0VbC0G229u_w", "DeeterPlays News (YT)", "Community", true),
-    fetchYouTubeFeedDirect("UCNDM34DrGtb3SzJEG4fSXvg", "Chizeled (YT)", "Community", false),
-    fetchYouTubeFeedDirect("UCxsk7hqE_CwZWGEJEkGanbA", "KreekCraft (YT)", "Community", false),
-    fetchYouTubeFeedDirect("UChd1FPXykD4pust3ljzq6hQ", "Thinknoodles (YT)", "Community", false),
-    fetchYouTubeFeedDirect("UCm-X6o81nRsXQTmqpyArkBQ", "Flamingo (YT)", "Community", false),
-    fetchYouTubeFeedDirect("UCsB-1d8mS9zhHIje_sGTpXA", "ItsFunneh (YT)", "Community", false),
+    // News Creators (Dynamic Handle Resolvers with D1 Caching)
+    fetchYouTubeFeed(db, "@SharkBlox", "SharkBlox News (YT)", "Community", true),
+    fetchYouTubeFeed(db, "@DeeterPlays", "DeeterPlays News (YT)", "Community", true),
+    fetchYouTubeFeed(db, "UCNDM34DrGtb3SzJEG4fSXvg", "Chizeled (YT)", "Community", false),
+    fetchYouTubeFeed(db, "UCxsk7hqE_CwZWGEJEkGanbA", "KreekCraft (YT)", "Community", false),
+    fetchYouTubeFeed(db, "UChd1FPXykD4pust3ljzq6hQ", "Thinknoodles (YT)", "Community", false),
+    fetchYouTubeFeed(db, "@flamingo", "Flamingo (YT)", "Community", false),
+    fetchYouTubeFeed(db, "@ItsFunneh", "ItsFunneh (YT)", "Community", false),
 
-    // Gaming Press RSS
-    fetchGoogleNewsRss("Roblox game updates codes OR events", "Games", "Gaming Press"),
-    fetchGoogleNewsRss("Roblox studio developer economy OR creator", "Community", "Creator Press"),
-    fetchGoogleNewsRss("Roblox partnership OR acquisition business", "Industry", "Industry Press")
+    // Gaming Press with Resilient Fallbacks
+    fetchPressRss("Roblox game updates codes", "https://www.vg247.com/feed/news", "Games", "VG247"),
+    fetchPressRss("Roblox creator studio economy", "https://www.pocketgamer.biz/rss/", "Community", "PocketGamer.biz"),
+    fetchPressRss("Roblox business partnership acquisition", "https://www.pocketgamer.biz/rss/", "Industry", "Industry Press")
   ]);
 
   const sourceConfig = [
     { name: "Official Announcements", type: "api" },
     { name: "Platform Updates", type: "api" },
-    { name: "Community Creations", type: "api" },
-    { name: "Game Design Discussions", type: "api" },
+    { name: "Community Resources", type: "api" },
+    { name: "Community Bulletin Board", type: "api" },
     { name: "SharkBlox News (YT)", type: "yt" },
     { name: "DeeterPlays News (YT)", type: "yt" },
     { name: "Chizeled (YT)", type: "yt_filter" },
@@ -601,7 +654,7 @@ async function syncAllSourcesIntoD1(db, forceRefresh = false) {
         ok: false,
         count: 0,
         status: "offline",
-        detail: `Offline (${r.reason?.message || "Feed connection failed"})`
+        detail: `Offline (${r.reason?.message || "Connection failed"})`
       });
     }
   });
@@ -842,7 +895,7 @@ export default {
         }
 
         await env.DB
-          .prepare("INSERT INTO poll_votes (id, poll_id, option_idx, voter_hash, created_at) VALUES (?, ?, ?, ?, ?)")
+          .prepare("INSERT INTO poll_votes (id, poll_id, option_idx, voter_hash, created_at) VALUES (?, ?, ?, ?, ?)"
           .bind(crypto.randomUUID(), pollId, optionIdx, voterHash, new Date().toISOString())
           .run();
 
